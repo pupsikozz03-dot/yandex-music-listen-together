@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="io.github.spolzermod.yamusicrs"
-    android:versionCode="10201"
-    android:versionName="1.2.1">
+    android:versionCode="10202"
+    android:versionName="1.2.2">
 
     <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="35" />
     <uses-permission android:name="android.permission.INTERNET" />
@@ -10,6 +10,7 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="29" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
     <!-- Шрифты и шейдер волны читаются из установленной Яндекс Музыки, если она есть. -->
     <queries>
@@ -28,6 +29,7 @@
             android:name="android.app.NativeActivity"
             android:exported="true"
             android:launchMode="singleTask"
+            android:alwaysRetainTaskState="true"
             android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|keyboard|uiMode|density">
             <meta-data android:name="android.app.lib_name" android:value="yamusic" />
             <intent-filter>
@@ -39,5 +41,10 @@
             android:name=".MediaService"
             android:exported="false"
             android:foregroundServiceType="mediaPlayback" />
+        <provider
+            android:name=".ApkProvider"
+            android:authorities="io.github.spolzermod.yamusicrs.apkprovider"
+            android:exported="false"
+            android:grantUriPermissions="true" />
     </application>
 </manifest>

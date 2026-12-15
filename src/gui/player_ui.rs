@@ -544,21 +544,40 @@ pub(super) fn bind(app: &App, player: &Player) {
     let p = player.clone();
     app.on_play_pause(move || {
         let started = CTX.with(|c| c.borrow().as_ref().map(|c| c.st.borrow().started)).unwrap_or(true);
-        if started {
-            p.send(Cmd::PlayPause);
-        } else {
+        if !started {
             with_ctx(|c| c.start());
+            return;
+        }
+        let mut handled = false;
+        with_ctx(|c| handled = c.room_control(yamusic_core::listening::Control::Toggle));
+        if !handled {
+            p.send(Cmd::PlayPause);
         }
     });
     let p = player.clone();
-    app.on_next(move || p.send(Cmd::Next));
+    app.on_next(move || {
+        let mut handled = false;
+        with_ctx(|c| handled = c.room_control(yamusic_core::listening::Control::Next));
+        if !handled { p.send(Cmd::Next); }
+    });
     let p = player.clone();
-    app.on_prev(move || p.send(Cmd::Prev));
-    app.on_seek(|seconds| with_ctx(|c| {
-        if let Some(position) = c.player.seek(seconds) {
-            c.ui().global::<App>().set_position(position);
+    app.on_prev(move || {
+        let mut handled = false;
+        with_ctx(|c| handled = c.room_control(yamusic_core::listening::Control::Previous));
+        if !handled { p.send(Cmd::Prev); }
+    });
+    app.on_seek(|seconds| {
+        let mut handled = false;
+        with_ctx(|c| handled = c.room_control(yamusic_core::listening::Control::Seek(seconds)));
+        if handled {
+            return;
         }
-    }));
+        with_ctx(|c| {
+            if let Some(position) = c.player.seek(seconds) {
+                c.ui().global::<App>().set_position(position);
+            }
+        });
+    });
     let p = player.clone();
     app.on_track_liked(move |id, _revision| p.is_liked(id.as_str()));
     let p = player.clone();

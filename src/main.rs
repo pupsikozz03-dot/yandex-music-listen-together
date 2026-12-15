@@ -22,6 +22,7 @@ fn log_panics() {
 }
 
 fn main() -> Result<(), slint::PlatformError> {
+    let _ = rustls::crypto::ring::default_provider().install_default();
     platform::init_config();
     log_panics();
     platform::init_process();

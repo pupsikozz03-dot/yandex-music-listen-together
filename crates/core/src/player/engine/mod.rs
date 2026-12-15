@@ -234,6 +234,7 @@ impl Engine {
         s.paused = self.paused;
         if s.seek_request == self.handled_seek || s.track.is_none() {
             s.position = pos;
+            s.position_at = Some(Instant::now());
         }
         s.volume = self.volume;
         s.repeat = self.q.repeat;

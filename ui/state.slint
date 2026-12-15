@@ -1,7 +1,7 @@
 // Общее состояние интерфейса (глобал App) и переводы (T).
 // Rust пишет сюда данные и подписывается на колбэки.
 
-import { Page, PlaylistCardAction, PlaylistCardState, ShortcutItem, TrackItem, DiskRow, AboutLine, PinItem, CardItem, ChartRow, HistRow, HistTab, LTab, LBlock, LyricLine, MenuEntry, WaveSettingGroup, WheelEntry, TopArtistItem, InfoLine, VibeRoomItem, PickItem, RadioItem, RadioGroup } from "models.slint";
+import { Page, PlaylistCardAction, PlaylistCardState, ShortcutItem, TrackItem, DiskRow, AboutLine, PinItem, CardItem, ChartRow, HistRow, HistTab, LTab, LBlock, LyricLine, MenuEntry, WaveSettingGroup, WheelEntry, TopArtistItem, InfoLine, VibeRoomItem, PickItem, RadioItem, RadioGroup, RoomGuestItem } from "models.slint";
 
 // Перевод: русская строка → строка выбранного языка (словари оригинала, см. src/i18n.rs).
 // Чтение `lang` внутри t() привязывает текст к языку: при смене он пересчитывается.
@@ -220,6 +220,29 @@ export global App {
     in property <int> vibe-room-current: -1;
     in-out property <bool> vibe-invite-open;
     in property <image> vibe-invite-pic;
+    // «Слушать вместе»: код для гостя и состояние комнаты.
+    in-out property <bool> room-open;
+    in-out property <string> room-input;
+    in property <bool> room-active;
+    in property <bool> room-host;
+    in property <bool> room-leader;
+    in property <string> room-code;
+    in property <string> room-status;
+    in property <int> room-count;
+    in property <int> room-max-count: 8;
+    in property <bool> room-can-switch: true;
+    in property <bool> room-can-seek: true;
+    in property <bool> room-can-pause: true;
+    in property <bool> room-dj;
+    in property <[RoomGuestItem]> room-guests;
+    callback room-create();
+    callback room-join();
+    callback room-close();
+    callback room-code-edited(string) -> int;
+    callback room-action(string);
+    callback room-toggle-perm(string);
+    callback room-set-role(string, bool);
+    callback room-set-limit(int);
     in property <[TopArtistItem]> top-artists;
     in property <[string]> playlist-tabs;
     in property <int> playlist-tab;

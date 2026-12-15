@@ -73,6 +73,12 @@ export struct ArtistCard {
     liked: bool,
 }
 
+export struct RoomGuestItem {
+    id: string,
+    label: string,
+    dj: bool,
+}
+
 /// Что играет и всё, что показывают плеер, шторки и экран волны.
 export global Now {
     in property <Icons> icons;
@@ -141,6 +147,29 @@ export global Now {
     // Что играет вместо обычной волны: плейлист, альбом, вайб. Пусто — обычная волна.
     in property <string> pill;
     callback back-to-wave();
+
+    // «Слушать вместе».
+    in-out property <bool> room-open;
+    in-out property <string> room-input;
+    in property <bool> room-active;
+    in property <bool> room-host;
+    in property <bool> room-leader;
+    in property <string> room-code;
+    in property <string> room-status;
+    in property <int> room-count;
+    in property <int> room-max-count: 8;
+    in property <bool> room-can-switch: true;
+    in property <bool> room-can-seek: true;
+    in property <bool> room-can-pause: true;
+    in property <bool> room-dj;
+    in property <[RoomGuestItem]> room-guests;
+    callback room-create();
+    callback room-join();
+    callback room-code-edited(string) -> int;
+    callback room-action(string);
+    callback room-toggle-perm(string);
+    callback room-set-role(string, bool);
+    callback room-set-limit(int);
 }
 
 export component IconButton inherits Rectangle {

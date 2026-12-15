@@ -88,6 +88,7 @@ pub struct Shared {
     pub disliked: bool,
     pub loading: bool,
     pub position: f32,
+    pub(crate) position_at: Option<std::time::Instant>,
     pub(super) track_generation: u64,
     pub(super) seek_request: u64,
     pub duration: f32,
@@ -243,6 +244,7 @@ impl Player {
         self.tx.send(Msg::Seek { seconds, track_generation: s.track_generation, request }).ok()?;
         s.seek_request = request;
         s.position = seconds;
+        s.position_at = Some(std::time::Instant::now());
         Some(seconds)
     }
 

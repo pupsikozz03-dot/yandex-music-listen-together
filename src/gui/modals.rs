@@ -12,6 +12,7 @@ use yamusic_core::config::{log, Config};
 use yamusic_core::data::net_store::Data;
 use yamusic_core::data::save::{list_dir, save_track, saved_already, Naming};
 use yamusic_core::fmt::tracks_word;
+use yamusic_core::listening::{format_room_code, Control as RoomControl, GuestRole as RoomGuestRole, Permissions as RoomPermissions, Role as RoomRole, Status as RoomStatus};
 use yamusic_core::player::{Cmd, Loudness};
 
 use crate::platform::sys;
@@ -458,6 +459,184 @@ impl Ctx {
             let _ = slint::invoke_from_event_loop(|| with_ctx(|c| c.st.borrow_mut().list.download = None));
         });
     }
+
+    // ---------- «Слушать вместе» ----------
+
+    fn room_status(self: &Rc<Self>, st: RoomStatus) {
+        let closed = st.phase == yamusic_core::listening::Phase::Closed;
+        {
+            let mut s = self.st.borrow_mut();
+            if closed {
+                s.room.room = None;
+            }
+            s.room.status = Some(st.clone());
+        }
+        let ui = self.ui();
+        let app = ui.global::<App>();
+        app.set_room_active(!closed);
+        app.set_room_host(st.host);
+        app.set_room_leader(st.leader);
+        app.set_room_code(st.code.into());
+        app.set_room_status(st.message.as_str().into());
+        app.set_room_count(st.count as i32);
+        app.set_room_max_count(st.max_count as i32);
+        app.set_room_can_switch(st.permissions.can_switch);
+        app.set_room_can_seek(st.permissions.can_seek);
+        app.set_room_can_pause(st.permissions.can_pause);
+        app.set_room_dj(st.guest_role == RoomGuestRole::Dj);
+        let guests: Vec<crate::gui::RoomGuestItem> = st
+            .guests
+            .iter()
+            .map(|g| crate::gui::RoomGuestItem {
+                id: g.id.clone().into(),
+                label: g.label.clone().into(),
+                dj: g.role == RoomGuestRole::Dj,
+            })
+            .collect();
+        app.set_room_guests(slint::ModelRc::new(slint::VecModel::from(guests)));
+        if closed && !app.get_room_open() && !st.message.is_empty() {
+            self.toast(&st.message);
+        }
+    }
+
+    fn room_open_role(self: &Rc<Self>, role: RoomRole, code: Option<String>) {
+        let (Some(net), player) = (self.st.borrow().net.clone(), self.player.clone()) else { return };
+        self.st.borrow_mut().room.room.take();
+        let started = match yamusic_core::listening::Room::start(role, code, player, net.api.clone(), move |st| {
+            let _ = slint::invoke_from_event_loop(move || with_ctx(|c| c.room_status(st)));
+        }) {
+            Ok(r) => r,
+            Err(e) => {
+                self.toast(&e);
+                return;
+            }
+        };
+        self.st.borrow_mut().room.room = Some(started);
+        let ui = self.ui();
+        let app = ui.global::<App>();
+        app.set_room_active(true);
+        app.set_room_open(true);
+        app.set_room_host(role == RoomRole::Host);
+        app.set_room_code(if role == RoomRole::Host { "····-····-····".into() } else { app.get_room_input() });
+        app.set_room_status("Подключаемся к релею…".into());
+        app.set_room_count(1);
+        app.set_room_max_count(8);
+        app.set_room_can_switch(true);
+        app.set_room_can_seek(true);
+        app.set_room_can_pause(true);
+        app.set_room_dj(false);
+        app.set_room_guests(slint::ModelRc::new(slint::VecModel::default()));
+    }
+
+    fn room_create(self: &Rc<Self>) {
+        self.room_open_role(RoomRole::Host, None);
+    }
+
+    fn room_join(self: &Rc<Self>) {
+        let code = self.ui().global::<App>().get_room_input().to_string();
+        self.room_open_role(RoomRole::Guest, Some(code));
+    }
+
+    fn room_action(self: &Rc<Self>, id: &str) {
+        match id {
+            "leave" => {
+                if let Some(r) = self.st.borrow_mut().room.room.take() {
+                    r.close();
+                }
+                let ui = self.ui();
+                let app = ui.global::<App>();
+                app.set_room_active(false);
+                app.set_room_open(false);
+                app.set_room_status("".into());
+            }
+            "copy" => {
+                let code = self.ui().global::<App>().get_room_code();
+                if !code.is_empty() {
+                    sys::copy_text(&code);
+                    self.toast("Код скопирован");
+                }
+            }
+            _ => {}
+        }
+    }
+
+    fn room_toggle_perm(self: &Rc<Self>, key: &str) {
+        let s = self.st.borrow();
+        let (Some(room), Some(status)) = (&s.room.room, &s.room.status) else { return };
+        if !status.host {
+            return;
+        }
+        let mut perms: RoomPermissions = status.permissions;
+        match key {
+            "switch" => perms.can_switch = !perms.can_switch,
+            "seek" => perms.can_seek = !perms.can_seek,
+            "pause" => perms.can_pause = !perms.can_pause,
+            _ => return,
+        }
+        room.set_permissions(perms);
+    }
+
+    fn room_set_role(self: &Rc<Self>, guest_id: &str, dj: bool) {
+        let s = self.st.borrow();
+        let (Some(room), Some(status)) = (&s.room.room, &s.room.status) else { return };
+        if !status.host {
+            return;
+        }
+        let role = if dj { RoomGuestRole::Dj } else { RoomGuestRole::Listener };
+        room.set_guest_role(guest_id.to_string(), role);
+    }
+
+    fn room_set_limit(self: &Rc<Self>, max_count: i32) {
+        let s = self.st.borrow();
+        let (Some(room), Some(status)) = (&s.room.room, &s.room.status) else { return };
+        if !status.host {
+            return;
+        }
+        room.set_max_count(max_count.max(2) as usize);
+    }
+
+    /// Команда пульту комнаты; true — обычный плеер трогать не нужно.
+    pub(super) fn room_control(self: &Rc<Self>, c: RoomControl) -> bool {
+        let (allowed, room_present) = {
+            let s = self.st.borrow();
+            let (Some(room), Some(status)) = (&s.room.room, &s.room.status) else { return false };
+            if status.phase == yamusic_core::listening::Phase::Closed {
+                return false;
+            }
+            if status.host {
+                return false;
+            }
+            let dj = status.guest_role == RoomGuestRole::Dj;
+            let ok = dj || match c {
+                RoomControl::Next | RoomControl::Previous => status.permissions.can_switch,
+                RoomControl::Seek(_) => status.permissions.can_seek,
+                RoomControl::Play | RoomControl::Pause | RoomControl::Toggle => status.permissions.can_pause,
+            };
+            if !ok {
+                (false, true)
+            } else if status.leader {
+                return false;
+            } else {
+                room.control(c);
+                (true, true)
+            }
+        };
+        if room_present && !allowed {
+            self.toast("Ведущий ограничил это действие");
+        }
+        room_present
+    }
+
+    pub(super) fn room_menu(self: &Rc<Self>) {
+        let active = self.st.borrow().room.room.is_some();
+        let ui = self.ui();
+        let app = ui.global::<App>();
+        app.set_room_active(active);
+        if !active {
+            app.set_room_status("".into());
+        }
+        app.set_room_open(true);
+    }
 }
 
 /// Привязать колбэки входа, аккаунта, настроек и скачивания списка.
@@ -472,6 +651,23 @@ pub(super) fn bind(app: &App) {
             c.toast("Код скопирован");
         })
     });
+    app.on_room_create(|| with_ctx(|c| c.room_create()));
+    app.on_room_join(|| with_ctx(|c| c.room_join()));
+    app.on_room_close(|| {});
+    app.on_room_code_edited(|raw| {
+        let formatted = format_room_code(&raw);
+        if formatted != raw.as_str() {
+            let len = formatted.len() as i32;
+            with_ctx(|c| c.ui().global::<App>().set_room_input(formatted.into()));
+            len
+        } else {
+            -1
+        }
+    });
+    app.on_room_action(|id| with_ctx(|c| c.room_action(&id)));
+    app.on_room_toggle_perm(|key| with_ctx(|c| c.room_toggle_perm(&key)));
+    app.on_room_set_role(|id, dj| with_ctx(|c| c.room_set_role(&id, dj)));
+    app.on_room_set_limit(|n| with_ctx(|c| c.room_set_limit(n)));
     app.on_list_download(|| {
         with_ctx(|c| {
             let Some(data) = c.list() else { return };

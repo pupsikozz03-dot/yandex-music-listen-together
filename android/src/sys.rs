@@ -81,6 +81,39 @@ pub fn open_url(url: &str) {
     }
 }
 
+/// Запустить системный установщик для скачанного `cache_dir/update.apk`.
+pub fn install_apk() -> bool {
+    let ok = with_env(|env, activity| {
+        let uri_str = env.new_string("content://io.github.spolzermod.yamusicrs.apkprovider/update.apk")?;
+        let uri = env
+            .call_static_method("android/net/Uri", "parse", "(Ljava/lang/String;)Landroid/net/Uri;", &[JValue::Object(&uri_str)])?
+            .l()?;
+        let action = env.new_string("android.intent.action.VIEW")?;
+        let intent = env.new_object("android/content/Intent", "(Ljava/lang/String;)V", &[JValue::Object(&action)])?;
+        let mime = env.new_string("application/vnd.android.package-archive")?;
+        env.call_method(
+            &intent,
+            "setDataAndType",
+            "(Landroid/net/Uri;Ljava/lang/String;)Landroid/content/Intent;",
+            &[JValue::Object(&uri), JValue::Object(&mime)],
+        )?;
+        const FLAG_GRANT_READ_URI_PERMISSION: i32 = 0x0000_0001;
+        const FLAG_ACTIVITY_NEW_TASK: i32 = 0x1000_0000;
+        env.call_method(
+            &intent,
+            "addFlags",
+            "(I)Landroid/content/Intent;",
+            &[JValue::Int(FLAG_GRANT_READ_URI_PERMISSION | FLAG_ACTIVITY_NEW_TASK)],
+        )?;
+        env.call_method(activity, "startActivity", "(Landroid/content/Intent;)V", &[JValue::Object(&intent)])?;
+        Ok(())
+    });
+    if ok.is_none() {
+        yamusic_core::config::log("не удалось запустить установщик APK");
+    }
+    ok.is_some()
+}
+
 /// Отдать ссылку системному «Поделиться».
 pub fn share(text: &str) {
     let ok = with_env(|env, activity| {

@@ -2,7 +2,7 @@
 
 import { Theme } from "theme.slint";
 import { App, T } from "state.slint";
-import { Icons, Icon, Pic, PillButton, Label } from "widgets.slint";
+import { Icons, Icon, Pic, PillButton, Label, Field } from "widgets.slint";
 
 // Клавиша: `ShortcutsModal_button` — рамка 1 px, скругление xs, не уже 32 px. Нажатие ждёт
 // новую клавишу для этой ячейки.
@@ -382,6 +382,338 @@ export component VibeInviteModal inherits Rectangle {
         close-ta := TouchArea {
             mouse-cursor: MouseCursor.pointer;
             clicked => { App.vibe-invite-open = false; }
+        }
+    }
+}
+
+component RoomToggle inherits Rectangle {
+    in property <bool> on;
+    width: 32px;
+    height: 20px;
+    border-radius: 10px;
+    background: on ? #ffee00 : Theme.dark ? #ffffff1f : #00000012;
+    Rectangle {
+        x: on ? 14px : 2px;
+        y: 2px;
+        width: 16px;
+        height: 16px;
+        border-radius: 8px;
+        background: on ? #000000 : Theme.dark ? #ffffff66 : #ffffffa3;
+        animate x { duration: App.motion ? 150ms : 0ms; }
+    }
+}
+
+component RoomPermRow inherits Rectangle {
+    in property <string> text;
+    in property <bool> on;
+    callback clicked;
+    height: 36px;
+    border-radius: 10px;
+    background: ta.has-hover ? (Theme.dark ? #ffffff12 : #0000000a) : transparent;
+    animate background { duration: App.motion ? 120ms : 0ms; }
+    Label {
+        x: 10px;
+        width: parent.width - 56px;
+        text: root.text;
+        vertical-alignment: center;
+        font-size: Theme.font-size-label-m;
+        color: Theme.controls-color-primary-text-enabled-variant;
+    }
+    RoomToggle {
+        x: parent.width - 42px;
+        y: (parent.height - self.height) / 2;
+        on: root.on;
+    }
+    ta := TouchArea {
+        mouse-cursor: MouseCursor.pointer;
+        clicked => { root.clicked(); }
+    }
+}
+
+// «Слушать вместе»: создание комнаты или вход по коду.
+export component RoomModal inherits Rectangle {
+    width: 430px;
+    height: min(640px, col.preferred-height);
+    border-radius: 16px;
+    background: Theme.background-color-primary-enabled-popover;
+    border-width: 1px;
+    border-color: Theme.outline-color-primary-disabled;
+    drop-shadow-blur: 20px;
+    drop-shadow-offset-y: 1px;
+    drop-shadow-color: Theme.dark ? #0000007a : #0000003d;
+    clip: true;
+    TouchArea { }
+
+    col := VerticalLayout {
+        padding: Theme.spacer-size-l;
+        padding-top: Theme.spacer-size-xl;
+        padding-bottom: Theme.spacer-size-xl;
+        spacing: Theme.spacer-size-s;
+        alignment: start;
+        Label {
+            text: T.t("Слушать вместе");
+            horizontal-alignment: center;
+            font-family: "YS Music Headline";
+            font-size: Theme.font-size-headline-xs;
+            font-weight: 700;
+            color: Theme.controls-color-primary-text-enabled-variant;
+        }
+        if App.room-active: VerticalLayout {
+            spacing: Theme.spacer-size-xs;
+            alignment: start;
+            HorizontalLayout {
+                alignment: center;
+                spacing: Theme.spacer-size-xs;
+                Label {
+                    text: App.room-code;
+                    vertical-alignment: center;
+                    font-size: Theme.font-size-headline-xs;
+                    font-weight: 700;
+                    color: Theme.controls-color-primary-text-enabled-variant;
+                }
+                Rectangle {
+                    width: copy-lbl.preferred-width + 16px;
+                    height: 28px;
+                    border-radius: 14px;
+                    background: copy-ta.has-hover ? Theme.controls-color-secondary-default-hovered : Theme.controls-color-secondary-default-enabled;
+                    copy-lbl := Label {
+                        text: T.t("Скопировать");
+                        font-size: Theme.font-size-label-xs;
+                        color: Theme.controls-color-primary-text-enabled-variant;
+                    }
+                    copy-ta := TouchArea {
+                        mouse-cursor: MouseCursor.pointer;
+                        clicked => { App.room-action("copy"); }
+                    }
+                }
+            }
+            Label { text: App.room-status; horizontal-alignment: center; wrap: word-wrap; color: Theme.controls-color-primary-text-enabled; }
+            Label {
+                text: "Участников: " + App.room-count + " / " + App.room-max-count;
+                horizontal-alignment: center;
+                color: Theme.controls-color-primary-text-enabled;
+            }
+            if App.room-host: VerticalLayout {
+                spacing: Theme.spacer-size-xs;
+                Rectangle { height: 1px; background: Theme.outline-color-primary-disabled; }
+                HorizontalLayout {
+                    height: 34px;
+                    padding-left: 10px;
+                    padding-right: 10px;
+                    Label {
+                        text: "Максимум участников";
+                        vertical-alignment: center;
+                        font-size: Theme.font-size-label-m;
+                        color: Theme.controls-color-primary-text-enabled-variant;
+                        horizontal-stretch: 1;
+                    }
+                    HorizontalLayout {
+                        spacing: 6px;
+                        alignment: center;
+                        Rectangle {
+                            width: 28px;
+                            height: 28px;
+                            border-radius: 14px;
+                            background: minus-ta.has-hover ? Theme.controls-color-secondary-default-hovered : Theme.controls-color-secondary-default-enabled;
+                            Label { text: "−"; font-size: 16px; font-weight: 700; color: Theme.controls-color-primary-text-enabled-variant; }
+                            minus-ta := TouchArea {
+                                mouse-cursor: MouseCursor.pointer;
+                                clicked => {
+                                    if App.room-max-count > max(2, App.room-count) {
+                                        App.room-set-limit(App.room-max-count - 1);
+                                    }
+                                }
+                            }
+                        }
+                        Label {
+                            width: 28px;
+                            text: App.room-max-count;
+                            horizontal-alignment: center;
+                            vertical-alignment: center;
+                            font-size: Theme.font-size-label-m;
+                            font-weight: 700;
+                            color: Theme.controls-color-primary-text-enabled-variant;
+                        }
+                        Rectangle {
+                            width: 28px;
+                            height: 28px;
+                            border-radius: 14px;
+                            background: plus-ta.has-hover ? Theme.controls-color-secondary-default-hovered : Theme.controls-color-secondary-default-enabled;
+                            Label { text: "+"; font-size: 16px; font-weight: 700; color: Theme.controls-color-primary-text-enabled-variant; }
+                            plus-ta := TouchArea {
+                                mouse-cursor: MouseCursor.pointer;
+                                clicked => {
+                                    if App.room-max-count < 32 {
+                                        App.room-set-limit(App.room-max-count + 1);
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+                Label {
+                    text: "Доступ для слушателей";
+                    font-size: Theme.font-size-label-s;
+                    font-weight: 600;
+                    color: Theme.controls-color-primary-text-enabled;
+                }
+                RoomPermRow {
+                    text: "Переключение треков";
+                    on: App.room-can-switch;
+                    clicked => { App.room-toggle-perm("switch"); }
+                }
+                RoomPermRow {
+                    text: "Перемотка";
+                    on: App.room-can-seek;
+                    clicked => { App.room-toggle-perm("seek"); }
+                }
+                RoomPermRow {
+                    text: "Пауза и воспроизведение";
+                    on: App.room-can-pause;
+                    clicked => { App.room-toggle-perm("pause"); }
+                }
+                if App.room-guests.length > 0: VerticalLayout {
+                    spacing: 4px;
+                    Label {
+                        text: "Роли участников";
+                        font-size: Theme.font-size-label-s;
+                        font-weight: 600;
+                        color: Theme.controls-color-primary-text-enabled;
+                    }
+                    Flickable {
+                        height: min(140px, App.room-guests.length * 36px);
+                        content-height: App.room-guests.length * 36px;
+                        VerticalLayout {
+                            spacing: 2px;
+                            for g in App.room-guests: Rectangle {
+                                height: 34px;
+                                border-radius: 10px;
+                                background: Theme.dark ? #ffffff08 : #00000005;
+                                Label {
+                                    x: 10px;
+                                    text: g.label;
+                                    vertical-alignment: center;
+                                    font-size: Theme.font-size-label-m;
+                                    color: Theme.controls-color-primary-text-enabled-variant;
+                                }
+                                Rectangle {
+                                    x: parent.width - self.width - 6px;
+                                    y: (parent.height - self.height) / 2;
+                                    width: role-lbl.preferred-width + 20px;
+                                    height: 26px;
+                                    border-radius: 13px;
+                                    background: g.dj ? #ffee00 : (role-ta.has-hover ? Theme.controls-color-secondary-default-hovered : Theme.controls-color-secondary-default-enabled);
+                                    role-lbl := Label {
+                                        text: g.dj ? "Диджей" : "Слушатель";
+                                        font-size: Theme.font-size-label-xs;
+                                        font-weight: g.dj ? 700 : 500;
+                                        color: g.dj ? #000000 : Theme.controls-color-primary-text-enabled-variant;
+                                    }
+                                    role-ta := TouchArea {
+                                        mouse-cursor: MouseCursor.pointer;
+                                        clicked => { App.room-set-role(g.id, !g.dj); }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            if !App.room-host: VerticalLayout {
+                spacing: 4px;
+                Label {
+                    text: App.room-dj ? "Ваша роль: Диджей (полный доступ)" : "Ваша роль: Слушатель";
+                    horizontal-alignment: center;
+                    font-weight: 600;
+                    color: Theme.controls-color-primary-text-enabled-variant;
+                }
+                if !App.room-dj: Label {
+                    text: "Треки: " + (App.room-can-switch ? "да" : "нет")
+                        + " · Перемотка: " + (App.room-can-seek ? "да" : "нет")
+                        + " · Пауза: " + (App.room-can-pause ? "да" : "нет");
+                    horizontal-alignment: center;
+                    font-size: Theme.font-size-label-xs;
+                    color: Theme.controls-color-primary-text-enabled;
+                }
+            }
+            HorizontalLayout {
+                alignment: center;
+                PillButton { text: T.t("Покинуть комнату"); primary: true; clicked => { App.room-action("leave"); } }
+            }
+        }
+        if !App.room-active: VerticalLayout {
+            spacing: Theme.spacer-size-s;
+            if App.room-status != "": Label {
+                text: App.room-status;
+                horizontal-alignment: center;
+                wrap: word-wrap;
+                color: Theme.controls-color-primary-text-enabled;
+            }
+            Rectangle {
+                width: 398px;
+                height: 40px;
+                border-radius: 12px;
+                background: Theme.background-color-primary-enabled-content;
+                border-width: 1px;
+                border-color: room-field.has-focus ? #a259ff : Theme.controls-color-secondary-outline-enabled-stroke;
+                property <int> code-cursor: -1;
+                code-cursor-timer := Timer {
+                    interval: 1ms;
+                    running: false;
+                    triggered => {
+                        self.running = false;
+                        if parent.code-cursor >= 0 {
+                            room-field.set-selection-offsets(parent.code-cursor, parent.code-cursor);
+                            parent.code-cursor = -1;
+                        }
+                    }
+                }
+                if App.room-input == "": Label {
+                    x: 12px;
+                    width: parent.width - 24px;
+                    height: parent.height;
+                    text: T.t("Введите код комнаты");
+                    vertical-alignment: center;
+                    font-size: Theme.font-size-label-m;
+                    color: Theme.controls-color-primary-text-enabled;
+                }
+                room-field := Field {
+                    x: 12px;
+                    width: parent.width - 24px;
+                    height: parent.height;
+                    text <=> App.room-input;
+                    font-size: Theme.font-size-label-m;
+                    color: Theme.controls-color-primary-text-enabled-variant;
+                    vertical-alignment: center;
+                    edited => {
+                        let n = App.room-code-edited(self.text);
+                        if n >= 0 {
+                            parent.code-cursor = n;
+                            code-cursor-timer.running = true;
+                        }
+                    }
+                    accepted => { App.room-join(); }
+                }
+            }
+            HorizontalLayout {
+                alignment: center;
+                spacing: Theme.spacer-size-s;
+                PillButton { text: T.t("Создать"); primary: true; clicked => { App.room-create(); } }
+                PillButton { text: T.t("Подключиться"); clicked => { App.room-join(); } }
+            }
+        }
+    }
+    Rectangle {
+        x: parent.width - Theme.spacer-size-l - 32px;
+        y: Theme.spacer-size-l;
+        width: 32px;
+        height: 32px;
+        border-radius: 16px;
+        background: close-ta.has-hover ? Theme.controls-color-secondary-default-hovered : Theme.controls-color-secondary-default-enabled;
+        Icon { source: Icons.close-small; size: 20px; colorize: Theme.controls-color-primary-text-enabled-variant; }
+        close-ta := TouchArea {
+            mouse-cursor: MouseCursor.pointer;
+            clicked => { App.room-open = false; App.room-action("close-dialog"); }
         }
     }
 }

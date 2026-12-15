@@ -9,6 +9,7 @@ use slint::{Image, Rgba8Pixel, SharedPixelBuffer, Timer};
 use yamusic_core::api::{target, Album, Card, Pin, Playlist, RadioStation, Track};
 use yamusic_core::config::Config;
 use yamusic_core::data::net_store::{Data, Net};
+use yamusic_core::listening::{Room, Status as RoomStatus};
 use yamusic_core::player::trailer::Trailer;
 
 use super::scroll_memory;
@@ -179,6 +180,12 @@ pub(super) struct PlaybackUiState {
     pub plays_sent: u64,
 }
 
+#[derive(Default)]
+pub(super) struct RoomState {
+    pub room: Option<Room>,
+    pub status: Option<RoomStatus>,
+}
+
 /// Станции «Радио» классического интерфейса.
 #[derive(Default)]
 pub(super) struct RadioState {
@@ -218,6 +225,7 @@ pub(super) struct State {
     pub menu: MenuState,
     pub lyrics: LyricsState,
     pub playback: PlaybackUiState,
+    pub room: RoomState,
     pub classic: ClassicState,
 }
 
@@ -242,6 +250,7 @@ impl State {
             menu: MenuState::default(),
             lyrics: LyricsState::default(),
             playback: PlaybackUiState::default(),
+            room: RoomState::default(),
             classic: ClassicState::default(),
         }
     }

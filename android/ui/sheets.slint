@@ -394,7 +394,7 @@ export component ArtistsSheet inherits Sheet {
 export component MenuSheet inherits Sheet {
     callback lyrics();
     callback playlists();
-    panel-height: 764px;
+    panel-height: min(root.height * 0.9, 812px);
 
     Cover {
         x: 16px;
@@ -521,6 +521,15 @@ export component MenuSheet inherits Sheet {
     }
     MenuItem {
         y: 459.4px;
+        icon: Now.icons.listeners;
+        text: "Слушать вместе";
+        clicked => {
+            root.open = false;
+            Now.room-open = true;
+        }
+    }
+    MenuItem {
+        y: 507.4px;
         icon: Now.icons.download;
         text: "Скачать";
         clicked => {
@@ -529,7 +538,7 @@ export component MenuSheet inherits Sheet {
         }
     }
     MenuItem {
-        y: 507.4px;
+        y: 555.4px;
         icon: Now.icons.add;
         text: "Добавить в плейлист";
         clicked => {
@@ -538,7 +547,7 @@ export component MenuSheet inherits Sheet {
         }
     }
     if Now.has-lyrics: MenuItem {
-        y: 555.4px;
+        y: 603.4px;
         icon: Now.icons.text;
         text: "Показать текст песни";
         clicked => {
@@ -547,7 +556,7 @@ export component MenuSheet inherits Sheet {
         }
     }
     MenuItem {
-        y: Now.has-lyrics ? 603.4px : 555.4px;
+        y: Now.has-lyrics ? 651.4px : 603.4px;
         icon: Now.icons.info;
         text: "О треке";
         clicked => {
@@ -557,13 +566,13 @@ export component MenuSheet inherits Sheet {
     }
     Rectangle {
         x: 16px;
-        y: 668px;
+        y: 716px;
         width: parent.width - 32px;
         height: 1px;
         background: T.fg.with-alpha(0.10);
     }
     MenuItem {
-        y: 675.5px;
+        y: 723.5px;
         icon: Now.icons.dislike;
         text: "Не нравится";
         grey: true;
@@ -827,6 +836,338 @@ export component TimerSheet inherits Sheet {
                 } else if root.end-of-track || root.minutes > 0 {
                     Now.start-timer(root.minutes, root.end-of-track);
                     root.open = false;
+                }
+            }
+        }
+    }
+}
+
+component RoomToggle inherits Rectangle {
+    in property <bool> on;
+    width: 40px;
+    height: 24px;
+    border-radius: 12px;
+    background: on ? #ffe100 : T.fg.with-alpha(0.14);
+    Rectangle {
+        x: on ? 18px : 2px;
+        y: 2px;
+        width: 20px;
+        height: 20px;
+        border-radius: 10px;
+        background: on ? #000 : #fff;
+        animate x { duration: 150ms; }
+    }
+}
+
+component RoomPermRow inherits Rectangle {
+    in property <string> text;
+    in property <bool> on;
+    callback clicked();
+    height: 44px;
+    Text {
+        x: 0;
+        width: parent.width - 52px;
+        text: root.text;
+        color: T.fg.with-alpha(0.90);
+        font-size: 16px;
+        vertical-alignment: center;
+    }
+    RoomToggle {
+        x: parent.width - 40px;
+        y: (parent.height - self.height) / 2;
+        on: root.on;
+    }
+    TouchArea {
+        clicked => { root.clicked(); }
+    }
+}
+
+/// «Слушать вместе»: создание комнаты, вход по коду, права доступа и роли.
+export component RoomSheet inherits Sheet {
+    open <=> Now.room-open;
+    property <bool> input-focused;
+    panel-height: (!Now.room-active && root.input-focused)
+        ? root.height * 0.72
+        : min(root.height * 0.85, max(280px, col.preferred-height + 24px));
+    animate panel-height { duration: 180ms; easing: ease-out; }
+
+    Flickable {
+        y: 24px;
+        height: root.panel-height - 24px;
+        content-width: self.width;
+        content-height: col.preferred-height;
+
+        col := VerticalLayout {
+            padding-left: 16px;
+            padding-right: 16px;
+            padding-top: 8px;
+            padding-bottom: 24px;
+            spacing: 12px;
+            alignment: start;
+
+            Text {
+                text: "Слушать вместе";
+                color: T.fg;
+                font-size: 22px;
+                font-weight: 700;
+                horizontal-alignment: center;
+            }
+
+            if !Now.room-active: VerticalLayout {
+                spacing: 12px;
+                if Now.room-status != "": Text {
+                    text: Now.room-status;
+                    color: T.fg.with-alpha(0.70);
+                    font-size: 14px;
+                    wrap: word-wrap;
+                    horizontal-alignment: center;
+                }
+                Rectangle {
+                    height: 48px;
+                    border-radius: 14px;
+                    background: T.fg.with-alpha(0.06);
+                    border-width: 1px;
+                    border-color: code-input.has-focus ? T.fg.with-alpha(0.40) : T.fg.with-alpha(0.12);
+                    property <int> code-cursor: -1;
+                    code-cursor-timer := Timer {
+                        interval: 1ms;
+                        running: false;
+                        triggered => {
+                            self.running = false;
+                            if parent.code-cursor >= 0 {
+                                code-input.set-selection-offsets(parent.code-cursor, parent.code-cursor);
+                                parent.code-cursor = -1;
+                            }
+                        }
+                    }
+                    if Now.room-input == "": Text {
+                        x: 14px;
+                        width: parent.width - 28px;
+                        height: parent.height;
+                        text: "Введите код комнаты";
+                        color: T.fg.with-alpha(0.45);
+                        font-size: 16px;
+                        vertical-alignment: center;
+                    }
+                    code-input := TextInput {
+                        x: 14px;
+                        width: parent.width - 28px;
+                        height: parent.height;
+                        text <=> Now.room-input;
+                        color: T.fg;
+                        font-size: 16px;
+                        vertical-alignment: center;
+                        single-line: true;
+                        changed has-focus => { root.input-focused = self.has-focus; }
+                        edited => {
+                            let n = Now.room-code-edited(self.text);
+                            if n >= 0 {
+                                parent.code-cursor = n;
+                                code-cursor-timer.running = true;
+                            }
+                        }
+                        accepted => { Now.room-join(); }
+                    }
+                }
+                HorizontalLayout {
+                    spacing: 10px;
+                    Rectangle {
+                        height: 48px;
+                        border-radius: 24px;
+                        horizontal-stretch: 1;
+                        background: create-ta.pressed ? #f0d400 : #ffe100;
+                        Text { text: "Создать"; color: #000; font-size: 16px; font-weight: 600; }
+                        create-ta := TouchArea { clicked => { Now.room-create(); } }
+                    }
+                    Rectangle {
+                        height: 48px;
+                        border-radius: 24px;
+                        horizontal-stretch: 1;
+                        background: join-ta.pressed ? T.fg.with-alpha(0.14) : T.fg.with-alpha(0.08);
+                        Text { text: "Подключиться"; color: T.fg; font-size: 16px; font-weight: 500; }
+                        join-ta := TouchArea { clicked => { Now.room-join(); } }
+                    }
+                }
+            }
+
+            if Now.room-active: VerticalLayout {
+                spacing: 10px;
+                HorizontalLayout {
+                    alignment: center;
+                    spacing: 10px;
+                    Text {
+                        text: Now.room-code;
+                        color: T.fg;
+                        font-size: 20px;
+                        font-weight: 700;
+                        vertical-alignment: center;
+                    }
+                    Rectangle {
+                        width: share-lbl.preferred-width + 24px;
+                        height: 32px;
+                        border-radius: 16px;
+                        background: T.fg.with-alpha(0.08);
+                        share-lbl := Text {
+                            text: "Поделиться";
+                            color: T.fg;
+                            font-size: 13px;
+                            font-weight: 500;
+                        }
+                        TouchArea { clicked => { Now.room-action("share"); } }
+                    }
+                }
+                Text {
+                    text: Now.room-status;
+                    color: T.fg.with-alpha(0.75);
+                    font-size: 14px;
+                    wrap: word-wrap;
+                    horizontal-alignment: center;
+                }
+                Text {
+                    text: "Участников: " + Now.room-count + " / " + Now.room-max-count;
+                    color: T.fg.with-alpha(0.75);
+                    font-size: 14px;
+                    horizontal-alignment: center;
+                }
+
+                if Now.room-host: VerticalLayout {
+                    spacing: 6px;
+                    Rectangle { height: 1px; background: T.fg.with-alpha(0.10); }
+                    HorizontalLayout {
+                        height: 40px;
+                        Text {
+                            text: "Максимум участников";
+                            color: T.fg.with-alpha(0.90);
+                            font-size: 16px;
+                            vertical-alignment: center;
+                            horizontal-stretch: 1;
+                        }
+                        HorizontalLayout {
+                            spacing: 8px;
+                            alignment: center;
+                            Rectangle {
+                                width: 32px;
+                                height: 32px;
+                                border-radius: 16px;
+                                background: T.fg.with-alpha(0.08);
+                                Text { text: "−"; color: T.fg; font-size: 18px; font-weight: 700; }
+                                TouchArea {
+                                    clicked => {
+                                        if Now.room-max-count > max(2, Now.room-count) {
+                                            Now.room-set-limit(Now.room-max-count - 1);
+                                        }
+                                    }
+                                }
+                            }
+                            Text {
+                                width: 28px;
+                                text: Now.room-max-count;
+                                color: T.fg;
+                                font-size: 16px;
+                                font-weight: 700;
+                                horizontal-alignment: center;
+                                vertical-alignment: center;
+                            }
+                            Rectangle {
+                                width: 32px;
+                                height: 32px;
+                                border-radius: 16px;
+                                background: T.fg.with-alpha(0.08);
+                                Text { text: "+"; color: T.fg; font-size: 18px; font-weight: 700; }
+                                TouchArea {
+                                    clicked => {
+                                        if Now.room-max-count < 32 {
+                                            Now.room-set-limit(Now.room-max-count + 1);
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    Text {
+                        text: "Доступ для слушателей";
+                        color: T.fg.with-alpha(0.55);
+                        font-size: 13px;
+                        font-weight: 600;
+                    }
+                    RoomPermRow {
+                        text: "Переключение треков";
+                        on: Now.room-can-switch;
+                        clicked => { Now.room-toggle-perm("switch"); }
+                    }
+                    RoomPermRow {
+                        text: "Перемотка";
+                        on: Now.room-can-seek;
+                        clicked => { Now.room-toggle-perm("seek"); }
+                    }
+                    RoomPermRow {
+                        text: "Пауза и воспроизведение";
+                        on: Now.room-can-pause;
+                        clicked => { Now.room-toggle-perm("pause"); }
+                    }
+                    if Now.room-guests.length > 0: VerticalLayout {
+                        spacing: 6px;
+                        Text {
+                            text: "Роли участников";
+                            color: T.fg.with-alpha(0.55);
+                            font-size: 13px;
+                            font-weight: 600;
+                        }
+                        for g in Now.room-guests: Rectangle {
+                            height: 42px;
+                            border-radius: 12px;
+                            background: T.fg.with-alpha(0.04);
+                            Text {
+                                x: 12px;
+                                text: g.label;
+                                color: T.fg;
+                                font-size: 15px;
+                                vertical-alignment: center;
+                            }
+                            Rectangle {
+                                x: parent.width - self.width - 8px;
+                                y: (parent.height - self.height) / 2;
+                                width: gr-lbl.preferred-width + 20px;
+                                height: 28px;
+                                border-radius: 14px;
+                                background: g.dj ? #ffe100 : T.fg.with-alpha(0.08);
+                                gr-lbl := Text {
+                                    text: g.dj ? "Диджей" : "Слушатель";
+                                    color: g.dj ? #000 : T.fg;
+                                    font-size: 13px;
+                                    font-weight: g.dj ? 700 : 500;
+                                }
+                                TouchArea { clicked => { Now.room-set-role(g.id, !g.dj); } }
+                            }
+                        }
+                    }
+                }
+
+                if !Now.room-host: VerticalLayout {
+                    spacing: 4px;
+                    Text {
+                        text: Now.room-dj ? "Ваша роль: Диджей (полный доступ)" : "Ваша роль: Слушатель";
+                        color: T.fg;
+                        font-size: 15px;
+                        font-weight: 600;
+                        horizontal-alignment: center;
+                    }
+                    if !Now.room-dj: Text {
+                        text: "Треки: " + (Now.room-can-switch ? "да" : "нет")
+                            + " · Перемотка: " + (Now.room-can-seek ? "да" : "нет")
+                            + " · Пауза: " + (Now.room-can-pause ? "да" : "нет");
+                        color: T.fg.with-alpha(0.60);
+                        font-size: 13px;
+                        horizontal-alignment: center;
+                    }
+                }
+
+                Rectangle {
+                    height: 48px;
+                    border-radius: 24px;
+                    background: leave-ta.pressed ? #f0d400 : #ffe100;
+                    Text { text: "Покинуть комнату"; color: #000; font-size: 16px; font-weight: 600; }
+                    leave-ta := TouchArea { clicked => { Now.room-action("leave"); } }
                 }
             }
         }

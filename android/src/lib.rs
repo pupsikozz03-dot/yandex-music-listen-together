@@ -23,6 +23,7 @@ use std::time::{Duration, Instant};
 use yamusic_core::api::{self, auth, Api, Track};
 use yamusic_core::config::{self, log, Config, Secrets};
 use yamusic_core::data::assets;
+use yamusic_core::listening::{format_room_code, Control as RoomControl, GuestRole as RoomGuestRole, Permissions as RoomPermissions, Phase as RoomPhase, Role as RoomRole, Room, Status as RoomStatus};
 use yamusic_core::player::{After, Cmd, ListKind, Player, Repeat, Source, Status};
 
 slint::include_modules!();
@@ -58,8 +59,122 @@ struct SleepTimer {
     after_track: Option<String>,
 }
 
+#[derive(Default)]
+struct RoomState {
+    room: Option<Room>,
+    status: Option<RoomStatus>,
+}
+
+thread_local! {
+    static ROOM: RefCell<RoomState> = RefCell::new(RoomState::default());
+}
+
+fn room_status(ui: &App, st: RoomStatus) {
+    let closed = st.phase == RoomPhase::Closed;
+    ROOM.with(|r| {
+        let mut r = r.borrow_mut();
+        if closed {
+            r.room = None;
+        }
+        r.status = Some(st.clone());
+    });
+    let now = ui.global::<Now>();
+    now.set_room_active(!closed);
+    now.set_room_host(st.host);
+    now.set_room_leader(st.leader);
+    now.set_room_code(st.code.as_str().into());
+    now.set_room_status(st.message.as_str().into());
+    now.set_room_count(st.count as i32);
+    now.set_room_max_count(st.max_count as i32);
+    now.set_room_can_switch(st.permissions.can_switch);
+    now.set_room_can_seek(st.permissions.can_seek);
+    now.set_room_can_pause(st.permissions.can_pause);
+    now.set_room_dj(st.guest_role == RoomGuestRole::Dj);
+    let guests: Vec<RoomGuestItem> = st
+        .guests
+        .iter()
+        .map(|g| RoomGuestItem {
+            id: g.id.clone().into(),
+            label: g.label.clone().into(),
+            dj: g.role == RoomGuestRole::Dj,
+        })
+        .collect();
+    now.set_room_guests(ModelRc::new(VecModel::from(guests)));
+    if closed && !now.get_room_open() && !st.message.is_empty() {
+        toast(st.message);
+    }
+}
+
+fn room_open_role(ui: &App, player: &Player, role: RoomRole, code: Option<String>) {
+    let Some(api) = now::api() else {
+        toast("Нет подключения к API");
+        return;
+    };
+    ROOM.with(|r| r.borrow_mut().room.take());
+    let weak = ui.as_weak();
+    let started = match Room::start(role, code, player.clone(), (*api).clone(), move |st| {
+        let weak = weak.clone();
+        let _ = slint::invoke_from_event_loop(move || {
+            if let Some(ui) = weak.upgrade() {
+                room_status(&ui, st);
+            }
+        });
+    }) {
+        Ok(r) => r,
+        Err(e) => {
+            toast(e);
+            return;
+        }
+    };
+    ROOM.with(|r| r.borrow_mut().room = Some(started));
+    let now = ui.global::<Now>();
+    now.set_room_active(true);
+    now.set_room_open(true);
+    now.set_room_host(role == RoomRole::Host);
+    now.set_room_code(if role == RoomRole::Host { "····-····-····".into() } else { now.get_room_input() });
+    now.set_room_status("Подключаемся к релею…".into());
+    now.set_room_count(1);
+    now.set_room_max_count(8);
+    now.set_room_can_switch(true);
+    now.set_room_can_seek(true);
+    now.set_room_can_pause(true);
+    now.set_room_dj(false);
+    now.set_room_guests(ModelRc::new(VecModel::default()));
+}
+
+fn room_control(c: RoomControl) -> bool {
+    let (allowed, room_present) = ROOM.with(|r| {
+        let r = r.borrow();
+        let (Some(room), Some(status)) = (&r.room, &r.status) else {
+            return (false, false);
+        };
+        if status.phase == RoomPhase::Closed || status.host {
+            return (false, false);
+        }
+        let dj = status.guest_role == RoomGuestRole::Dj;
+        let ok = dj || match c {
+            RoomControl::Next | RoomControl::Previous => status.permissions.can_switch,
+            RoomControl::Seek(_) => status.permissions.can_seek,
+            RoomControl::Play | RoomControl::Pause | RoomControl::Toggle => status.permissions.can_pause,
+        };
+        if !ok {
+            (false, true)
+        } else if status.leader {
+            (false, false)
+        } else {
+            room.control(c);
+            (true, true)
+        }
+    });
+    if room_present && !allowed {
+        toast("Ведущий ограничил это действие");
+    }
+    room_present
+}
+
 #[no_mangle]
 fn android_main(app: slint::android::AndroidApp) {
+    let _ = rustls::crypto::ring::default_provider().install_default();
     // Slint ставит платформу раз на процесс: второе окно в живом процессе останется чёрным.
     static STARTED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
     if STARTED.swap(true, std::sync::atomic::Ordering::SeqCst) {
@@ -255,11 +370,23 @@ fn logout(ui: &App, player: &Player) {
 fn bind_player(ui: &App, player: &Player, sleep: &Rc<RefCell<SleepTimer>>) {
     let now = ui.global::<Now>();
     let p = player.clone();
-    now.on_play_pause(move || p.send(Cmd::PlayPause));
+    now.on_play_pause(move || {
+        if !room_control(RoomControl::Toggle) {
+            p.send(Cmd::PlayPause);
+        }
+    });
     let p = player.clone();
-    now.on_next(move || p.send(Cmd::Next));
+    now.on_next(move || {
+        if !room_control(RoomControl::Next) {
+            p.send(Cmd::Next);
+        }
+    });
     let p = player.clone();
-    now.on_prev(move || p.send(Cmd::Prev));
+    now.on_prev(move || {
+        if !room_control(RoomControl::Previous) {
+            p.send(Cmd::Prev);
+        }
+    });
     let p = player.clone();
     now.on_like(move || {
         if let Some(t) = p.state().track {
@@ -272,8 +399,107 @@ fn bind_player(ui: &App, player: &Player, sleep: &Rc<RefCell<SleepTimer>>) {
     now.on_seek(move |f| {
         let s = p.state();
         if s.duration > 0.0 {
-            p.send(Cmd::Seek(f * s.duration));
+            let pos = f * s.duration;
+            if !room_control(RoomControl::Seek(pos)) {
+                p.send(Cmd::Seek(pos));
+            }
         }
+    });
+    {
+        let (weak, p) = (ui.as_weak(), player.clone());
+        now.on_room_create(move || {
+            if let Some(ui) = weak.upgrade() {
+                room_open_role(&ui, &p, RoomRole::Host, None);
+            }
+        });
+    }
+    {
+        let (weak, p) = (ui.as_weak(), player.clone());
+        now.on_room_join(move || {
+            if let Some(ui) = weak.upgrade() {
+                let code = ui.global::<Now>().get_room_input().to_string();
+                room_open_role(&ui, &p, RoomRole::Guest, Some(code));
+            }
+        });
+    }
+    {
+        let weak = ui.as_weak();
+        now.on_room_code_edited(move |raw| {
+            let formatted = format_room_code(&raw);
+            if formatted != raw.as_str() {
+                let len = formatted.len() as i32;
+                if let Some(ui) = weak.upgrade() {
+                    ui.global::<Now>().set_room_input(formatted.into());
+                }
+                len
+            } else {
+                -1
+            }
+        });
+    }
+    {
+        let weak = ui.as_weak();
+        now.on_room_action(move |id| {
+            let Some(ui) = weak.upgrade() else { return };
+            match id.as_str() {
+                "leave" => {
+                    ROOM.with(|r| {
+                        if let Some(room) = r.borrow_mut().room.take() {
+                            room.close();
+                        }
+                    });
+                    let now = ui.global::<Now>();
+                    now.set_room_active(false);
+                    now.set_room_open(false);
+                    now.set_room_status("".into());
+                }
+                "share" => {
+                    let code = ui.global::<Now>().get_room_code().to_string();
+                    if !code.is_empty() {
+                        sys::share(&code);
+                    }
+                }
+                _ => {}
+            }
+        });
+    }
+    now.on_room_toggle_perm(|key| {
+        ROOM.with(|r| {
+            let r = r.borrow();
+            let (Some(room), Some(status)) = (&r.room, &r.status) else { return };
+            if !status.host {
+                return;
+            }
+            let mut perms: RoomPermissions = status.permissions;
+            match key.as_str() {
+                "switch" => perms.can_switch = !perms.can_switch,
+                "seek" => perms.can_seek = !perms.can_seek,
+                "pause" => perms.can_pause = !perms.can_pause,
+                _ => return,
+            }
+            room.set_permissions(perms);
+        });
+    });
+    now.on_room_set_role(|id, dj| {
+        ROOM.with(|r| {
+            let r = r.borrow();
+            let (Some(room), Some(status)) = (&r.room, &r.status) else { return };
+            if !status.host {
+                return;
+            }
+            let role = if dj { RoomGuestRole::Dj } else { RoomGuestRole::Listener };
+            room.set_guest_role(id.to_string(), role);
+        });
+    });
+    now.on_room_set_limit(|n| {
+        ROOM.with(|r| {
+            let r = r.borrow();
+            let (Some(room), Some(status)) = (&r.room, &r.status) else { return };
+            if !status.host {
+                return;
+            }
+            room.set_max_count(n.max(2) as usize);
+        });
     });
     let p = player.clone();
     now.on_toggle_repeat(move || {

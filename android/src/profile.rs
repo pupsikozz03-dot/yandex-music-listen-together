@@ -10,10 +10,11 @@ use yamusic_core::api::{self, Api};
 use yamusic_core::audio::eq;
 use yamusic_core::config::{log, Config};
 use yamusic_core::player::{Cmd, Player};
-use yamusic_core::update::{self, AppInfo};
+use yamusic_core::update::{self, AppInfo, Release};
+use sha2::{Digest, Sha256};
 
 const APP: AppInfo<'static> = AppInfo {
-    name: env!("CARGO_PKG_NAME"),
+    name: "yamusic-rs",
     version: env!("CARGO_PKG_VERSION"),
     repository: env!("CARGO_PKG_REPOSITORY"),
 };
@@ -23,7 +24,8 @@ const SUPPORT_CHAT: &str =
 
 thread_local! {
     static API: RefCell<Option<Arc<Api>>> = const { RefCell::new(None) };
-    static RELEASE_PAGE: RefCell<String> = const { RefCell::new(String::new()) };
+    static LATEST: RefCell<Option<Release>> = const { RefCell::new(None) };
+    static UPDATING: RefCell<bool> = const { RefCell::new(false) };
 }
 
 /// Картинки тем из APK оригинала.
@@ -165,7 +167,10 @@ pub fn bind(ui: &App, player: &Player) {
             "privacy" => "https://yandex.ru/legal/confidential/".into(),
             "recommendations" => "https://music.yandex.ru/legal/recommendations/ru/#music".into(),
             "components" => env!("CARGO_PKG_REPOSITORY").into(),
-            "update" => RELEASE_PAGE.with(|r| r.borrow().clone()),
+            "update" => {
+                start_update();
+                return;
+            }
             _ => return,
         };
         if !url.is_empty() {
@@ -235,14 +240,64 @@ fn check_updates(ui: &App) {
     std::thread::spawn(move || match update::check(APP) {
         Ok(Some(r)) => {
             let _ = slint::invoke_from_event_loop(move || {
-                RELEASE_PAGE.with(|p| *p.borrow_mut() = r.page);
+                let ver = r.version.clone();
+                LATEST.with(|p| *p.borrow_mut() = Some(r));
                 if let Some(ui) = weak.upgrade() {
-                    ui.global::<Prof>().set_update(r.version.into());
+                    ui.global::<Prof>().set_update(ver.into());
                 }
             });
         }
         Ok(None) => {}
         Err(e) => log(format!("обновления: {e}")),
+    });
+}
+
+fn start_update() {
+    let Some(rel) = LATEST.with(|p| p.borrow().clone()) else { return };
+    let Some((url, size, sha)) = rel.apk else {
+        sys::open_url(&rel.page);
+        return;
+    };
+    let busy = UPDATING.with(|u| {
+        let mut u = u.borrow_mut();
+        if *u { true } else { *u = true; false }
+    });
+    if busy {
+        crate::toast("Обновление уже скачивается…");
+        return;
+    }
+    crate::toast("Скачиваем обновление…");
+    std::thread::spawn(move || {
+        let res = (|| -> Result<(), String> {
+            let bytes = update::http_client(APP)?
+                .get(&url)
+                .timeout(std::time::Duration::from_secs(600))
+                .send()
+                .and_then(|r| r.error_for_status())
+                .and_then(|r| r.bytes())
+                .map_err(|e| format!("загрузка: {}", yamusic_core::config::chain(&e)))?;
+            if bytes.len() as u64 != size {
+                return Err("файл скачался не целиком".into());
+            }
+            let got: String = Sha256::digest(&bytes).iter().map(|b| format!("{b:02x}")).collect();
+            if got != sha {
+                return Err("контрольная сумма не совпала".into());
+            }
+            let dir = yamusic_core::config::cache_dir();
+            let _ = std::fs::create_dir_all(&dir);
+            std::fs::write(dir.join("update.apk"), &bytes).map_err(|e| e.to_string())?;
+            if !sys::install_apk() {
+                return Err("не удалось открыть установщик".into());
+            }
+            Ok(())
+        })();
+        let _ = slint::invoke_from_event_loop(move || {
+            UPDATING.with(|u| *u.borrow_mut() = false);
+            if let Err(e) = res {
+                log(format!("обновление apk: {e}"));
+                crate::toast(format!("Ошибка обновления: {e}"));
+            }
+        });
     });
 }
 

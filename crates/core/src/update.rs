@@ -27,6 +27,8 @@ pub struct Release {
     pub page: String,
     /// Exe: адрес, размер и SHA-256. Нет — обновить можно только руками.
     pub exe: Option<(String, u64, String)>,
+    /// APK для Android: адрес, размер и SHA-256.
+    pub apk: Option<(String, u64, String)>,
 }
 
 /// Страница GitHub Release с изменениями в новой версии.
@@ -119,20 +121,27 @@ pub fn check(app: AppInfo<'_>) -> Result<Option<Release>, String> {
         let sha = a.get("digest")?.as_str()?.strip_prefix("sha256:")?.to_ascii_lowercase();
         Some((url, size, sha))
     });
-    let apk = v
+    let apk_asset = v
         .get("assets")
         .and_then(|a| a.as_array())
         .filter(|_| cfg!(target_os = "android"))
-        .and_then(|assets| assets.iter().find(|a| a.get("name").and_then(|n| n.as_str()) == Some(apk_asset.as_str())))
-        .and_then(|a| a.get("browser_download_url")?.as_str());
+        .and_then(|assets| assets.iter().find(|a| a.get("name").and_then(|n| n.as_str()) == Some(apk_asset.as_str())));
+    let apk_url = apk_asset.and_then(|a| a.get("browser_download_url")?.as_str());
+    let apk = apk_asset.and_then(|a| {
+        let url = a.get("browser_download_url")?.as_str()?.to_string();
+        let size = a.get("size")?.as_u64()?;
+        let sha = a.get("digest")?.as_str()?.strip_prefix("sha256:")?.to_ascii_lowercase();
+        Some((url, size, sha))
+    });
     Ok(Some(Release {
         version: tag.trim_start_matches('v').to_string(),
         // Страницу откроет браузер системы: адрес из ответа берём, только если это https.
-        page: apk
+        page: apk_url
             .or_else(|| v.get("html_url").and_then(|u| u.as_str()))
             .and_then(crate::api::client::browser_url)
             .unwrap_or_else(|| app.repository.to_string()),
         exe,
+        apk,
     }))
 }
 

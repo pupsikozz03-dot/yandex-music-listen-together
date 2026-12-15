@@ -91,13 +91,20 @@ $aligned = "$out\aligned.apk"
 & "$bt\zipalign.exe" -p -f 4 $unsigned $aligned
 if ($LASTEXITCODE -ne 0) { throw 'zipalign упал' }
 
-$userHome = @($env:ANDROID_USER_HOME, [Environment]::GetEnvironmentVariable('ANDROID_USER_HOME', 'User'), "$HOME\.android") | Where-Object { $_ } | Select-Object -First 1
-$keystore = Join-Path $userHome 'debug.keystore'
-if (-not (Test-Path $keystore)) {
-    & "$env:JAVA_HOME\bin\keytool.exe" -genkeypair -keystore $keystore -storepass android -alias androiddebugkey -keypass android -dname 'CN=Android Debug,O=Android,C=US' -keyalg RSA -keysize 2048 -validity 10000 | Out-Null
+$releaseKs = "F:\Android\yamusic-release.keystore"
+if (Test-Path $releaseKs) {
+    $keystore = $releaseKs
+    $ksPass = "yamusic-release-2026"
+} else {
+    $userHome = @($env:ANDROID_USER_HOME, [Environment]::GetEnvironmentVariable('ANDROID_USER_HOME', 'User'), "$HOME\.android") | Where-Object { $_ } | Select-Object -First 1
+    $keystore = Join-Path $userHome 'debug.keystore'
+    $ksPass = "android"
+    if (-not (Test-Path $keystore)) {
+        & "$env:JAVA_HOME\bin\keytool.exe" -genkeypair -keystore $keystore -storepass android -alias androiddebugkey -keypass android -dname 'CN=Android Debug,O=Android,C=US' -keyalg RSA -keysize 2048 -validity 10000 | Out-Null
+    }
 }
 $apk = "$out\yamusic-rs-$Abi.apk"
-& "$bt\apksigner.bat" sign --v1-signing-enabled true --ks $keystore --ks-pass pass:android --out $apk $aligned
+& "$bt\apksigner.bat" sign --v1-signing-enabled true --ks $keystore --ks-pass "pass:$ksPass" --out $apk $aligned
 if ($LASTEXITCODE -ne 0) { throw 'apksigner упал' }
 "APK: $apk ({0:N1} МБ)" -f ((Get-Item $apk).Length / 1MB)
 

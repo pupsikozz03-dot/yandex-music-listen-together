@@ -1,11 +1,11 @@
 [package]
 name = "yamusic-rs"
-version = "1.2.1"
+version = "1.2.2"
 edition = "2021"
 rust-version = "1.95"
 license = "GPL-3.0-only"
 description = "Яндекс Музыка RS — неофициальный клиент Яндекс Музыки на Rust"
-repository = "https://github.com/SpolzerMod/yamusic-rs"
+repository = "https://github.com/pupsikozz03-dot/yandex-music-listen-together"
 
 [workspace]
 members = [".", "crates/core"]
@@ -22,6 +22,7 @@ sha2 = "0.10"
 base64 = "0.22"
 image = { version = "0.25", default-features = false, features = ["jpeg", "png", "webp"] }
 chrono = { version = "0.4", default-features = false, features = ["clock"] }
+rustls = { version = "0.23", default-features = false, features = ["ring"] }
 
 [target.'cfg(windows)'.dependencies.windows-sys]
 version = "0.59"

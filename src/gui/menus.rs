@@ -74,6 +74,7 @@ impl Ctx {
             items.push(self.menu_entry("lyrics", "Показать текст песни", icons.get_m_lyrics(), false));
         }
         items.push(self.menu_entry("share", "Поделиться", icons.get_m_share(), true));
+        items.push(self.menu_entry("room", "Слушать вместе", icons.get_users(), false));
         if t.album_id.is_some() {
             items.push(self.menu_entry("album", "Перейти к альбому", icons.get_m_album(), false));
         }
@@ -128,6 +129,7 @@ impl Ctx {
         items.push(self.menu_entry("wave-sound", "Настройки звука", icons.get_m_settings(), false));
         items.push(MenuEntry { divider: true, ..self.menu_entry("playlist", "Добавить в плейлист", icons.get_m_add_playlist(), true) });
         items.push(self.menu_entry("share", "Поделиться", icons.get_m_share(), true));
+        items.push(self.menu_entry("room", "Слушать вместе", icons.get_users(), false));
         if t.album_id.is_some() {
             items.push(self.menu_entry("album", "Перейти к альбому", icons.get_m_album(), false));
         }
@@ -454,6 +456,10 @@ impl Ctx {
         }
         if let Some(rest) = id.strip_prefix("chart-") {
             self.chart_menu_action(rest);
+            return;
+        }
+        if id == "room" {
+            with_ctx(|c| c.room_menu());
             return;
         }
         if let Some(rest) = id.strip_prefix("list-") {

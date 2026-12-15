@@ -1,10 +1,10 @@
 [package]
 name = "yamusic-rs-android"
-version = "1.2.1"
+version = "1.2.2"
 edition = "2021"
 rust-version = "1.95"
 license = "GPL-3.0-only"
-repository = "https://github.com/SpolzerMod/yamusic-rs"
+repository = "https://github.com/pupsikozz03-dot/yandex-music-listen-together"
 publish = false
 
 # Свои профили сборки и Cargo.lock, отдельно от десктопного workspace.
@@ -24,6 +24,8 @@ serde_json = "1"
 image = { version = "0.25", default-features = false, features = ["jpeg", "png", "webp"] }
 miniz_oxide = "0.8"
 chrono = { version = "0.4", default-features = false, features = ["clock"] }
+rustls = { version = "0.23", default-features = false, features = ["ring"] }
+sha2 = "0.10"
 jni = "0.21"
 glow = "0.16"
 

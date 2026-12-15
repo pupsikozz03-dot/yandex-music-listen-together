@@ -2,7 +2,7 @@
 
 import { Icons, WheelCard, Row, ArtistCard, Now, Cover, T } from "common.slint";
 import { Player } from "player.slint";
-import { MenuSheet, QualitySheet, TimerSheet, TrackSheet, PickSheet, ArtistsSheet, AboutSheet, SortSheet } from "sheets.slint";
+import { MenuSheet, QualitySheet, TimerSheet, TrackSheet, PickSheet, ArtistsSheet, AboutSheet, SortSheet, RoomSheet } from "sheets.slint";
 import { Prof, ProfileScreens, AboutPage, LogoutSheet } from "profile.slint";
 import { Pages, PageView, MiniPlayer, PCard, PRow, PBlock, PPage } from "pages.slint";
 
@@ -744,6 +744,10 @@ export component App inherits EdgeSwipeGuard {
         width: root.width;
         height: root.height;
     }
+    RoomSheet {
+        width: root.width;
+        height: root.height;
+    }
 
     if Prof.about-open: AboutPage {
         width: root.width;
@@ -795,6 +799,8 @@ export component App inherits EdgeSwipeGuard {
                 Pages.menu-open = false;
             } else if Pages.viewer-open {
                 Pages.viewer-open = false;
+            } else if Now.room-open {
+                Now.room-open = false;
             } else if menu.open {
                 menu.open = false;
             } else if quality.open {
