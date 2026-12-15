@@ -75,13 +75,8 @@ fn push(player: &Player) {
     };
     let title = CString::new(track.title.as_str()).unwrap_or_default();
     let artist = CString::new(track.artists.as_str()).unwrap_or_default();
-    let album = CString::new(track.album.as_str()).unwrap_or_default();
-    let pos = if st.playing {
-        let dt = st.position_at.map(|t| t.elapsed().as_secs_f32()).unwrap_or(0.0).max(0.0);
-        (st.position + dt).min(st.duration.max(0.0))
-    } else {
-        st.position
-    };
+    let album = CString::new("").unwrap_or_default();
+    let pos = st.position;
     let art = {
         let mut cache = COVER_CACHE.lock().unwrap();
         if cache.0 != track.id {
