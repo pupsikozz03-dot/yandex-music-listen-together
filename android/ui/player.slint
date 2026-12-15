@@ -3,16 +3,16 @@
 
 import { Now, IconButton, SkipIcon, DeviceIcon, CollapseIcon, Cover, TrackRow, T } from "common.slint";
 
-/// Кнопка 72×48 под плеером: повтор, текст, таймер, звук.
+/// Кнопка 58×38 под плеером: повтор, текст, таймер, звук.
 component PillButton inherits Rectangle {
     in property <image> icon;
-    in property <length> icon-size: 40px;
+    in property <length> icon-size: 24px;
     in property <bool> active;
     in property <bool> dim;
     callback clicked();
-    width: 72px;
-    height: 48px;
-    border-radius: 24px;
+    width: 58px;
+    height: 38px;
+    border-radius: 19px;
     background: #ffffff14;
     border-width: root.active ? 2px : 0;
     border-color: #ffffffe6;
@@ -456,7 +456,7 @@ export component Player inherits Rectangle {
                     clicked => { Now.toggle-repeat(); }
                 }
                 PillButton {
-                    x: (controls.width - 72px) / 2;
+                    x: (controls.width - 58px) / 2;
                     y: 246.3px;
                     icon: Now.icons.lyrics;
                     dim: !Now.has-lyrics;
@@ -468,7 +468,7 @@ export component Player inherits Rectangle {
                     }
                 }
                 PillButton {
-                    x: controls.width - root.side - 72px;
+                    x: controls.width - root.side - 58px;
                     y: 246.3px;
                     icon: Now.shuffle ? Now.icons.shuffle-on : Now.icons.shuffle;
                     active: Now.shuffle;
@@ -481,8 +481,8 @@ export component Player inherits Rectangle {
                 x: root.side;
                 y: root.base + 326.3px;
                 width: root.w;
-                height: 64.8px;
-                border-radius: 16px;
+                height: 56px;
+                border-radius: 14px;
                 clip: true;
                 background: @linear-gradient(170deg, #ffffff40 0%, #ffffff1f 45%, #ffffff47 100%);
                 Rectangle {
@@ -494,23 +494,23 @@ export component Player inherits Rectangle {
                     background: @radial-gradient(circle, #ffffff40 0%, #ffffff00 70%);
                 }
                 Text {
-                    y: 10px;
+                    y: 8px;
                     width: parent.width;
                     text: "Моя волна по треку";
                     color: #ffffffb3;
-                    font-size: 15px;
+                    font-size: 13px;
                     font-weight: 500;
                     horizontal-alignment: center;
                 }
                 HorizontalLayout {
-                    y: 27px;
-                    height: 30px;
+                    y: 24px;
+                    height: 24px;
                     alignment: center;
                     spacing: 4px;
                     Image {
-                        y: 4px;
-                        width: 22px;
-                        height: 22px;
+                        y: 3px;
+                        width: 18px;
+                        height: 18px;
                         source: Now.icons.play-small;
                         colorize: #fff;
                     }
@@ -519,7 +519,7 @@ export component Player inherits Rectangle {
                         color: #fff;
                         font-family: "YS Music Headline";
                         font-weight: 700;
-                        font-size: 24px;
+                        font-size: 19px;
                         overflow: elide;
                         vertical-alignment: center;
                     }
@@ -882,13 +882,15 @@ export component Player inherits Rectangle {
         }
     }
     Text {
+        x: 56px;
         y: root.header-y + 15px;
-        width: root.width;
+        width: root.width - 160px;
         text: Now.source;
         color: #ffffffe6;
         font-size: 14px;
         font-weight: 500;
         horizontal-alignment: center;
+        overflow: elide;
     }
     // Название альбома или плейлиста в шапке открывает его.
     TouchArea {

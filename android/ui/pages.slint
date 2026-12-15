@@ -168,7 +168,7 @@ component Heading inherits Rectangle {
             color: T.fg;
             font-family: T.display-font;
             font-weight: 800;
-            font-size: 24px;
+            font-size: 20px;
             vertical-alignment: center;
             overflow: elide;
             max-width: root.width - 60px;
@@ -776,7 +776,7 @@ component BlockView inherits Rectangle {
         : root.kind == K.shortcuts ? 112px
         : root.kind == K.link ? 96px
         : root.kind == K.about ? root.about-w * 0.9 + 32px
-        : root.kind == K.tiles ? root.pairs * 92px
+        : root.kind == K.tiles ? root.pairs * 74px
         : root.kind == K.suggest ? 72px
         : root.kind == K.artist-head ? root.artist-h
         : root.kind == K.list-head ? 436px
@@ -1279,45 +1279,45 @@ component BlockView inherits Rectangle {
     if root.kind == K.tiles: Rectangle {
         y: root.top;
         property <length> cell: (self.width - 44px) / 2;
-        height: ceil(root.block.cards.length / 2) * 92px;
+        height: ceil(root.block.cards.length / 2) * 74px;
         for c[i] in root.block.cards: Rectangle {
             x: 16px + mod(i, 2) * (parent.cell + 12px);
-            y: floor(i / 2) * 92px;
+            y: floor(i / 2) * 74px;
             width: parent.cell;
-            height: 80px;
+            height: 66px;
             Rectangle {
                 x: 0;
-                width: 72px;
-                height: 72px;
-                y: 4px;
-                border-radius: 12px;
+                width: 54px;
+                height: 54px;
+                y: 6px;
+                border-radius: 10px;
                 background: T.card;
                 Image {
-                    width: c.sub2 == "icon" ? 32px : parent.width;
-                    height: c.sub2 == "icon" ? 32px : parent.height;
+                    width: c.sub2 == "icon" ? 26px : parent.width;
+                    height: c.sub2 == "icon" ? 26px : parent.height;
                     source: c.cover;
                     image-fit: cover;
                     colorize: c.sub2 == "icon" ? T.fg : transparent;
                 }
             }
             Text {
-                x: 84px;
-                y: c.subtitle == "" ? 28px : 14px;
-                width: parent.width - 84px;
+                x: 64px;
+                y: c.subtitle == "" ? 24px : 12px;
+                width: parent.width - 64px;
                 text: c.title;
                 color: T.fg;
-                font-size: 17px;
+                font-size: 14.5px;
                 font-weight: 500;
                 overflow: elide;
             }
             Text {
-                x: 84px;
-                y: 38px;
-                width: parent.width - 84px;
-                height: 36px;
+                x: 64px;
+                y: 34px;
+                width: parent.width - 64px;
+                height: 30px;
                 text: c.subtitle;
                 color: T.fg.with-alpha(0.50);
-                font-size: 14px;
+                font-size: 12.5px;
                 wrap: word-wrap;
                 overflow: elide;
             }
@@ -1733,7 +1733,7 @@ export component PageView inherits Rectangle {
         color: T.fg;
         font-family: T.display-font;
         font-weight: 800;
-        font-size: 22px;
+        font-size: 19px;
         horizontal-alignment: root.page.root ? left : center;
         vertical-alignment: center;
         overflow: elide;
