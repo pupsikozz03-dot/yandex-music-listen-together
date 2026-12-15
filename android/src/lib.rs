@@ -395,13 +395,17 @@ fn bind_player(ui: &App, player: &Player, sleep: &Rc<RefCell<SleepTimer>>) {
     });
     let p = player.clone();
     now.on_dislike(move || p.send(Cmd::Dislike(None)));
-    let p = player.clone();
+    let (weak, p) = (ui.as_weak(), player.clone());
     now.on_seek(move |f| {
         let s = p.state();
         if s.duration > 0.0 {
             let pos = f * s.duration;
             if !room_control(RoomControl::Seek(pos)) {
-                p.send(Cmd::Seek(pos));
+                if let Some(secs) = p.seek(pos) {
+                    if let Some(ui) = weak.upgrade() {
+                        ui.global::<Now>().set_progress((secs / s.duration).clamp(0.0, 1.0));
+                    }
+                }
             }
         }
     });

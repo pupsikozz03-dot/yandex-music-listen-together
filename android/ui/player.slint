@@ -334,6 +334,8 @@ export component Player inherits Rectangle {
                 // Перемотка: тонкая полоса, кружок на позиции, время по краям.
                 seek := TouchArea {
                     property <float> drag: clamp(self.mouse-x / self.width, 0, 1);
+                    property <float> last-drag;
+                    property <bool> dragging;
                     property <float> shown: self.pressed ? self.drag : Now.progress;
                     x: root.side;
                     y: 88px;
@@ -360,9 +362,19 @@ export component Player inherits Rectangle {
                         border-radius: self.width / 2;
                         background: #fff;
                     }
+                    moved => {
+                        if self.pressed {
+                            self.dragging = true;
+                            self.last-drag = self.drag;
+                        }
+                    }
                     pointer-event(e) => {
-                        if e.kind == PointerEventKind.up {
-                            Now.seek(self.drag);
+                        if e.kind == PointerEventKind.down {
+                            self.dragging = true;
+                            self.last-drag = self.drag;
+                        } else if (e.kind == PointerEventKind.up || e.kind == PointerEventKind.cancel) && self.dragging {
+                            self.dragging = false;
+                            Now.seek(self.last-drag);
                         }
                     }
                 }
