@@ -196,9 +196,63 @@ jobs:
           path: target/apk/yamusic-rs-arm64-v8a.apk
           archive: false
 
+  macos:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+      - uses: Swatinem/rust-cache@v2
+
+      - run: cargo clippy --release --all-targets -- -D warnings
+      - run: cargo test --release
+      - run: cargo build --release
+
+      - name: Пакет .app и .dmg
+        run: |
+          ver=$(grep -m1 '^version' Cargo.toml | cut -d'"' -f2)
+          app="target/release/Яндекс Музыка RS.app"
+          mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
+          cp target/release/yamusic-rs "$app/Contents/MacOS/yamusic-rs"
+          cp packaging/icons/512.png "$app/Contents/Resources/icon.png" 2>/dev/null || cp packaging/icons/256.png "$app/Contents/Resources/icon.png"
+          cat > "$app/Contents/Info.plist" <<EOF
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+              <key>CFBundleExecutable</key>
+              <string>yamusic-rs</string>
+              <key>CFBundleIdentifier</key>
+              <string>io.github.pupsikozz03dot.yamusicrs</string>
+              <key>CFBundleName</key>
+              <string>Яндекс Музыка RS</string>
+              <key>CFBundlePackageType</key>
+              <string>APPL</string>
+              <key>CFBundleShortVersionString</key>
+              <string>$ver</string>
+              <key>CFBundleVersion</key>
+              <string>$ver</string>
+              <key>LSMinimumSystemVersion</key>
+              <string>11.0</string>
+              <key>NSHighResolutionCapable</key>
+              <true/>
+          </dict>
+          </plist>
+          EOF
+          hdiutil create -volname "YaMusic RS" -srcfolder "$app" -ov -format UDZO target/release/yamusic-rs-macos-arm64.dmg
+          shasum -a 256 target/release/yamusic-rs-macos-arm64.dmg
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: macos-arm64-dmg
+          path: target/release/yamusic-rs-macos-arm64.dmg
+          archive: false
+
   release:
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: [windows, linux, linux-arm64, android]
+    needs: [windows, linux, linux-arm64, android, macos]
     runs-on: ubuntu-latest
     permissions:
       contents: write
