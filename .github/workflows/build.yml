@@ -250,9 +250,33 @@ jobs:
           path: target/release/yamusic-rs-macos-arm64.dmg
           archive: false
 
+  ios:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-ios
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: ios -> target
+
+      - name: Сборка .ipa
+        run: |
+          sed -i '' 's/\r$//' ios/build_ipa.sh
+          bash ios/build_ipa.sh
+          shasum -a 256 ios/target/yamusic-rs-ios.ipa
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ios-arm64-ipa
+          path: ios/target/yamusic-rs-ios.ipa
+          archive: false
+
   release:
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: [windows, linux, linux-arm64, android, macos]
+    needs: [windows, linux, linux-arm64, android, macos, ios]
     runs-on: ubuntu-latest
     permissions:
       contents: write
