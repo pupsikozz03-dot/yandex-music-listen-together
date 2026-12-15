@@ -462,6 +462,7 @@ struct Session {
     applying: bool,
     expecting: Option<String>,
     initial_seek: bool,
+    verify_sync_at: Option<Instant>,
     last_auto_seek: Instant,
     control_grace_until: Instant,
     one_way_latency: f32,
@@ -541,6 +542,7 @@ impl Session {
             applying: false,
             expecting: None,
             initial_seek: false,
+            verify_sync_at: None,
             last_auto_seek: Instant::now() - Duration::from_secs(5),
             control_grace_until: Instant::now() - Duration::from_secs(5),
             one_way_latency: 0.08,
@@ -986,15 +988,22 @@ impl Session {
                 let _ = self.player.seek((target + lead).min(86400.0));
                 self.last_auto_seek = Instant::now();
             }
+            if snap.playing {
+                self.verify_sync_at = Some(Instant::now() + Duration::from_millis(450));
+            }
         } else if resuming {
             if (cur_pos - target).abs() > 0.04 {
                 let _ = self.player.seek((target + 0.12).min(86400.0));
                 self.last_auto_seek = Instant::now();
             }
-        } else if (cur_pos - target).abs() > 0.35 && self.last_auto_seek.elapsed() >= Duration::from_millis(2500) {
-            let lead = if snap.playing { 0.12 } else { 0.0 };
+            self.verify_sync_at = Some(Instant::now() + Duration::from_millis(450));
+        } else if (cur_pos - target).abs() > 0.15 && self.last_auto_seek.elapsed() >= Duration::from_millis(2500) {
+            let lead = if snap.playing { 0.08 } else { 0.0 };
             let _ = self.player.seek((target + lead).min(86400.0));
             self.last_auto_seek = Instant::now();
+        }
+        if !snap.playing {
+            self.verify_sync_at = None;
         }
         if snap.playing && !cur.playing {
             if cur.paused { self.player.send(Cmd::Resume) } else { self.player.send(Cmd::PlayPause) }
@@ -1374,6 +1383,37 @@ impl Session {
             self.poll_guest();
         }
         self.apply_latest();
+        self.verify_post_start_sync();
+    }
+
+    fn verify_post_start_sync(&mut self) {
+        let Some(at) = self.verify_sync_at else { return };
+        if Instant::now() < at {
+            return;
+        }
+        self.verify_sync_at = None;
+        if self.applying || self.choosing > 0 || self.pending_choice.is_some() || !self.connected || self.leader == self.uid {
+            return;
+        }
+        let Some(remote) = &self.remote else { return };
+        if !remote.state.playing {
+            return;
+        }
+        let cur = self.player.state();
+        if !cur.playing {
+            return;
+        }
+        let Some(cur_key) = cur.track.as_ref().map(Track::full_id) else { return };
+        if !same_track(&cur_key, &remote.state.track) {
+            return;
+        }
+        let elapsed = remote.received_at.elapsed().as_secs_f32() + remote.latency.max(0.0);
+        let target = remote.state.position + elapsed.max(0.0) * remote.state.speed;
+        let cur_pos = live_position(&cur);
+        if (cur_pos - target).abs() > 0.08 {
+            let _ = self.player.seek((target + 0.08).min(86400.0));
+            self.last_auto_seek = Instant::now();
+        }
     }
 
     fn close(&mut self, message: &str) {
