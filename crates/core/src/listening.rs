@@ -984,22 +984,21 @@ impl Session {
         if self.initial_seek {
             self.initial_seek = false;
             if (cur_pos - target).abs() > 0.20 {
-                let lead = if snap.playing { 0.12 } else { 0.0 };
+                let lead = if snap.playing { 0.04 } else { 0.0 };
                 let _ = self.player.seek((target + lead).min(86400.0));
                 self.last_auto_seek = Instant::now();
             }
             if snap.playing {
-                self.verify_sync_at = Some(Instant::now() + Duration::from_millis(450));
+                self.verify_sync_at = Some(Instant::now() + Duration::from_millis(700));
             }
         } else if resuming {
-            if (cur_pos - target).abs() > 0.04 {
-                let _ = self.player.seek((target + 0.12).min(86400.0));
+            if (cur_pos - target).abs() > 0.12 {
+                let _ = self.player.seek((target + 0.04).min(86400.0));
                 self.last_auto_seek = Instant::now();
             }
-            self.verify_sync_at = Some(Instant::now() + Duration::from_millis(450));
-        } else if (cur_pos - target).abs() > 0.15 && self.last_auto_seek.elapsed() >= Duration::from_millis(2500) {
-            let lead = if snap.playing { 0.08 } else { 0.0 };
-            let _ = self.player.seek((target + lead).min(86400.0));
+            self.verify_sync_at = Some(Instant::now() + Duration::from_millis(700));
+        } else if (cur_pos - target).abs() > 0.30 && self.last_auto_seek.elapsed() >= Duration::from_millis(4000) {
+            let _ = self.player.seek(target.min(86400.0));
             self.last_auto_seek = Instant::now();
         }
         if !snap.playing {
@@ -1410,8 +1409,8 @@ impl Session {
         let elapsed = remote.received_at.elapsed().as_secs_f32() + remote.latency.max(0.0);
         let target = remote.state.position + elapsed.max(0.0) * remote.state.speed;
         let cur_pos = live_position(&cur);
-        if (cur_pos - target).abs() > 0.08 {
-            let _ = self.player.seek((target + 0.08).min(86400.0));
+        if (cur_pos - target).abs() > 0.25 && self.last_auto_seek.elapsed() >= Duration::from_millis(500) {
+            let _ = self.player.seek(target.min(86400.0));
             self.last_auto_seek = Instant::now();
         }
     }
