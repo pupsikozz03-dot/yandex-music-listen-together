@@ -1,4 +1,4 @@
-# Maintainer: Spolzer <132726602+SpolzerMod@users.noreply.github.com>
+﻿# Maintainer: pupsikozz03-dot <pupsikozz03-dot@users.noreply.github.com>
 #
 # Пакет для AUR: готовый .deb из релиза GitHub, собранный в CI на Ubuntu 22.04.
 # При новой версии: pkgver, затем `updpkgsums && makepkg --printsrcinfo > .SRCINFO`.
@@ -8,7 +8,7 @@ pkgver=1.2.0
 pkgrel=1
 pkgdesc='Неофициальный клиент Яндекс Музыки на Rust и Slint, без Electron'
 arch=('x86_64' 'aarch64')
-url='https://github.com/SpolzerMod/yamusic-rs'
+url='https://github.com/pupsikozz03-dot/yandex-music-listen-together'
 license=('GPL-3.0-only')
 # Wayland, X11 и xkbcommon winit открывает через dlopen, namcap их не видит.
 depends=('alsa-lib' 'fontconfig' 'freetype2' 'glibc' 'hicolor-icon-theme' 'libgcc' 'libstdc++'

@@ -1,6 +1,6 @@
 [package]
 name = "yamusic-rs"
-version = "1.2.5"
+version = "1.2.6"
 edition = "2021"
 rust-version = "1.95"
 license = "GPL-3.0-only"
@@ -99,8 +99,8 @@ incremental = true
 # Пакет для Debian и Ubuntu: `cargo deb` (cargo install cargo-deb).
 # X11, Wayland и xkbcommon winit открывает сам во время работы, dpkg-shlibdeps их не видит.
 [package.metadata.deb]
-maintainer = "Spolzer <132726602+SpolzerMod@users.noreply.github.com>"
-copyright = "2026 Spolzer"
+maintainer = "pupsikozz03-dot <pupsikozz03-dot@users.noreply.github.com>"
+copyright = "2026 Spolzer, pupsikozz03-dot"
 section = "sound"
 extended-description = "Неофициальный клиент Яндекс Музыки на Rust и Slint, без Electron."
 depends = "$auto, libx11-6, libx11-xcb1, libxcursor1, libxrandr2, libxi6, libxcb1, libxcb-shm0, libxkbcommon0, libxkbcommon-x11-0, libwayland-client0, libwayland-cursor0"

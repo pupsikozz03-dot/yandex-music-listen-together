@@ -19,8 +19,7 @@ const APP: AppInfo<'static> = AppInfo {
     repository: env!("CARGO_PKG_REPOSITORY"),
 };
 
-const SUPPORT_CHAT: &str =
-    "https://yandex.ru/chat?context=%7B%22entrypoint%22%3A%22web_desktop%22%7D#/user/ee219503-b69b-9484-405b-6877a510e13c";
+const SUPPORT_CHAT: &str = "https://github.com/pupsikozz03-dot/yandex-music-listen-together/issues";
 
 thread_local! {
     static API: RefCell<Option<Arc<Api>>> = const { RefCell::new(None) };

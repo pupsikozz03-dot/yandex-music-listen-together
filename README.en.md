@@ -1,4 +1,4 @@
-<div align="center">
+﻿<div align="center">
 
 <img src="docs/logo.png" width="112" height="112" alt="">
 
@@ -8,13 +8,13 @@ Yandex Music in a single 26 MB exe: the same interface, 13 times less memory.
 
 [Русский](README.md) · **English**
 
-[![Release](https://img.shields.io/github/v/release/SpolzerMod/yamusic-rs?color=ffd60a&labelColor=1c1c1f)](https://github.com/SpolzerMod/yamusic-rs/releases/latest)
-[![Downloads](https://img.shields.io/github/downloads/SpolzerMod/yamusic-rs/total?color=2b2b30&labelColor=1c1c1f)](https://github.com/SpolzerMod/yamusic-rs/releases)
-[![Stars](https://img.shields.io/github/stars/SpolzerMod/yamusic-rs?color=2b2b30&labelColor=1c1c1f)](https://github.com/SpolzerMod/yamusic-rs/stargazers)
+[![Release](https://img.shields.io/github/v/release/pupsikozz03-dot/yandex-music-listen-together?color=ffd60a&labelColor=1c1c1f)](https://github.com/pupsikozz03-dot/yandex-music-listen-together/releases/latest)
+[![Downloads](https://img.shields.io/github/downloads/pupsikozz03-dot/yandex-music-listen-together/total?color=2b2b30&labelColor=1c1c1f)](https://github.com/pupsikozz03-dot/yandex-music-listen-together/releases)
+[![Stars](https://img.shields.io/github/stars/pupsikozz03-dot/yandex-music-listen-together?color=2b2b30&labelColor=1c1c1f)](https://github.com/pupsikozz03-dot/yandex-music-listen-together/stargazers)
 
-<a href="https://github.com/SpolzerMod/yamusic-rs/releases/latest/download/yamusic-rs.exe"><img height="40" alt="Download for Windows" src="https://img.shields.io/badge/Windows-download%20.exe-ffd60a?style=for-the-badge&logo=windows&logoColor=white&labelColor=1c1c1f"></a>&nbsp;
+<a href="https://github.com/pupsikozz03-dot/yandex-music-listen-together/releases/latest/download/yamusic-rs.exe"><img height="40" alt="Download for Windows" src="https://img.shields.io/badge/Windows-download%20.exe-ffd60a?style=for-the-badge&logo=windows&logoColor=white&labelColor=1c1c1f"></a>&nbsp;
 <a href="#linux"><img height="40" alt="Linux: deb, rpm, AppImage" src="https://img.shields.io/badge/Linux-deb%20%C2%B7%20rpm%20%C2%B7%20AppImage-ffd60a?style=for-the-badge&logo=linux&logoColor=white&labelColor=1c1c1f"></a>&nbsp;
-<a href="https://github.com/SpolzerMod/yamusic-rs/releases/latest/download/yamusic-rs-arm64-v8a.apk"><img height="40" alt="Download for Android" src="https://img.shields.io/badge/Android-download%20.apk-ffd60a?style=for-the-badge&logo=android&logoColor=white&labelColor=1c1c1f"></a>
+<a href="https://github.com/pupsikozz03-dot/yandex-music-listen-together/releases/latest/download/yamusic-rs-arm64-v8a.apk"><img height="40" alt="Download for Android" src="https://img.shields.io/badge/Android-download%20.apk-ffd60a?style=for-the-badge&logo=android&logoColor=white&labelColor=1c1c1f"></a>
 
 <br><br>
 
@@ -82,7 +82,7 @@ playing in the background. Your numbers will differ, the gap stays about the sam
 
 ### Windows
 
-1. Download [`yamusic-rs.exe`](https://github.com/SpolzerMod/yamusic-rs/releases/latest/download/yamusic-rs.exe)
+1. Download [`yamusic-rs.exe`](https://github.com/pupsikozz03-dot/yandex-music-listen-together/releases/latest/download/yamusic-rs.exe)
    and put it in any folder. There is no installer, it's all one file.
 2. Run it. The app shows a code: enter it at [ya.ru/device](https://ya.ru/device) from any device.
 
@@ -111,7 +111,7 @@ To uninstall: turn off autostart in the settings if you enabled it, delete `yamu
 | Debian, Ubuntu, Mint | `yamusic-rs_<version>-1_amd64.deb` | `sudo apt install ./yamusic-rs_*.deb` |
 | Fedora, openSUSE | `yamusic-rs-<version>-1.x86_64.rpm` | `sudo dnf install ./yamusic-rs-*.rpm` |
 | Arch | [`PKGBUILD`](packaging/aur/PKGBUILD) | `makepkg -si` |
-| Anything else | [`yamusic-rs-x86_64.AppImage`](https://github.com/SpolzerMod/yamusic-rs/releases/latest/download/yamusic-rs-x86_64.AppImage) | `chmod +x` and run |
+| Anything else | [`yamusic-rs-x86_64.AppImage`](https://github.com/pupsikozz03-dot/yandex-music-listen-together/releases/latest/download/yamusic-rs-x86_64.AppImage) | `chmod +x` and run |
 
 For ARM (Raspberry Pi 4/5, Asahi Linux) use the same files with `arm64` or `aarch64` in the name.
 The app shows up in the menu as "Яндекс Музыка RS", sign-in is the same code.
@@ -132,7 +132,7 @@ Remove it with `apt remove` or `dnf remove`. Settings are in `~/.config/yamusic-
 
 ### Android
 
-Download [`yamusic-rs-arm64-v8a.apk`](https://github.com/SpolzerMod/yamusic-rs/releases/latest/download/yamusic-rs-arm64-v8a.apk)
+Download [`yamusic-rs-arm64-v8a.apk`](https://github.com/pupsikozz03-dot/yandex-music-listen-together/releases/latest/download/yamusic-rs-arm64-v8a.apk)
 on your phone, allow installs from your browser or file manager and sign in with the code at
 [ya.ru/device](https://ya.ru/device). Music keeps playing in the background and is controlled from
 the notification. New versions show up in the profile, the APK installs over the old one.
@@ -191,32 +191,32 @@ Yes, `yamusic-rs.exe --tray`. A second launch doesn't open a second copy, it sho
 #### Something broke
 
 The log is in `%APPDATA%\yamusic-rs\log.txt`, on Linux in `~/.config/yamusic-rs/log.txt`. The
-Yandex API is unofficial and changes sometimes. Open an [issue](https://github.com/SpolzerMod/yamusic-rs/issues/new/choose),
-the form tells you what to attach. Questions go to [discussions](https://github.com/SpolzerMod/yamusic-rs/discussions/categories/q-a).
+Yandex API is unofficial and changes sometimes. Open an [issue](https://github.com/pupsikozz03-dot/yandex-music-listen-together/issues/new/choose),
+the form tells you what to attach. Questions go to [discussions](https://github.com/pupsikozz03-dot/yandex-music-listen-together/discussions/categories/q-a).
 
 ## Contributing
 
-Found a bug or a mismatch with the original? Open an [issue](https://github.com/SpolzerMod/yamusic-rs/issues/new/choose).
+Found a bug or a mismatch with the original? Open an [issue](https://github.com/pupsikozz03-dot/yandex-music-listen-together/issues/new/choose).
 If it's about token or update security, don't use issues, use
-[Report a vulnerability](https://github.com/SpolzerMod/yamusic-rs/security/advisories/new).
+[Report a vulnerability](https://github.com/pupsikozz03-dot/yandex-music-listen-together/security/advisories/new).
 
 Want to send code? Building and pull requests are covered in [CONTRIBUTING.md](CONTRIBUTING.md),
-easier tasks are labelled [good first issue](https://github.com/SpolzerMod/yamusic-rs/labels/good%20first%20issue).
+easier tasks are labelled [good first issue](https://github.com/pupsikozz03-dot/yandex-music-listen-together/labels/good%20first%20issue).
 
 RS is free and has no ads. If it's useful to you, you can chip in via
-[CloudTips](https://pay.cloudtips.ru/p/befb620d) or just star the repo.
+[CloudTips](https://pay.cloudtips.ru/p/d737d8b7) or just star the repo.
 
-<a href="https://star-history.com/#SpolzerMod/yamusic-rs&Date">
+<a href="https://star-history.com/#pupsikozz03-dot/yandex-music-listen-together&Date">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=SpolzerMod/yamusic-rs&type=Date&theme=dark">
-    <img alt="Star history" src="https://api.star-history.com/svg?repos=SpolzerMod/yamusic-rs&type=Date" width="100%">
+    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=pupsikozz03-dot/yandex-music-listen-together&type=Date&theme=dark">
+    <img alt="Star history" src="https://api.star-history.com/svg?repos=pupsikozz03-dot/yandex-music-listen-together&type=Date" width="100%">
   </picture>
 </a>
 
 ## Development
 
 ```bash
-git clone https://github.com/SpolzerMod/yamusic-rs
+git clone https://github.com/pupsikozz03-dot/yandex-music-listen-together
 cd yamusic-rs
 cargo run-fast
 ```
@@ -234,8 +234,8 @@ The UI isn't drawn by eye: colours and sizes are taken from the original's CSS b
 
 ### Contributors
 
-<a href="https://github.com/SpolzerMod/yamusic-rs/graphs/contributors">
-  <img src="https://contrib.rocks/image?repo=SpolzerMod/yamusic-rs" alt="Project contributors">
+<a href="https://github.com/pupsikozz03-dot/yandex-music-listen-together/graphs/contributors">
+  <img src="https://contrib.rocks/image?repo=pupsikozz03-dot/yandex-music-listen-together" alt="Project contributors">
 </a>
 
 ## License

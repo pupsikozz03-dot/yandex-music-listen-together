@@ -23,8 +23,7 @@ use super::shell::{apply_mode, check_updates_now, clear_update};
 const DONATE_URL: &str = "https://pay.cloudtips.ru/p/d737d8b7";
 
 /// Чат поддержки, как `createSupportChatUrl` оригинала.
-pub(super) const SUPPORT_CHAT: &str =
-    "https://yandex.ru/chat?context=%7B%22entrypoint%22%3A%22web_desktop%22%7D#/user/ee219503-b69b-9484-405b-6877a510e13c";
+pub(super) const SUPPORT_CHAT: &str = "https://github.com/pupsikozz03-dot/yandex-music-listen-together/issues";
 
 pub(super) fn music_dir(cfg: &Config) -> std::path::PathBuf {
     if !cfg.download_dir.is_empty() {

@@ -1,4 +1,4 @@
-package io.github.spolzermod.yamusicrs;
+package io.github.pupsikozz03dot.yamusicrs;
 
 import android.app.Notification;
 import android.app.NotificationChannel;
@@ -25,7 +25,7 @@ import android.os.IBinder;
 import android.os.Looper;
 import android.os.SystemClock;
 
-/** Плеер в шторке и на экране блокировки. Пока играет музыка, держит процесс на переднем плане. */
+/** РџР»РµРµСЂ РІ С€С‚РѕСЂРєРµ Рё РЅР° СЌРєСЂР°РЅРµ Р±Р»РѕРєРёСЂРѕРІРєРё. РџРѕРєР° РёРіСЂР°РµС‚ РјСѓР·С‹РєР°, РґРµСЂР¶РёС‚ РїСЂРѕС†РµСЃСЃ РЅР° РїРµСЂРµРґРЅРµРј РїР»Р°РЅРµ. */
 public class MediaService extends Service {
     static final int PLAY = 0, PAUSE = 1, NEXT = 2, PREV = 3, LIKE = 4, DISLIKE = 5;
 
@@ -46,7 +46,7 @@ public class MediaService extends Service {
     private static boolean resumeOnGain;
     private static BroadcastReceiver noisy;
 
-    /** Вызывается из Rust с любого потока. */
+    /** Р’С‹Р·С‹РІР°РµС‚СЃСЏ РёР· Rust СЃ Р»СЋР±РѕРіРѕ РїРѕС‚РѕРєР°. */
     public static void update(final Context ctx, final String title, final String artist, final byte[] cover,
             final long duration, final long position, final boolean isPlaying, final boolean liked) {
         main.post(new Runnable() {
@@ -109,19 +109,19 @@ public class MediaService extends Service {
                         | PlaybackState.ACTION_SEEK_TO | PlaybackState.ACTION_STOP)
                 .setState(isPlaying ? PlaybackState.STATE_PLAYING : PlaybackState.STATE_PAUSED, position,
                         isPlaying ? 1f : 0f, SystemClock.elapsedRealtime())
-                .addCustomAction(new PlaybackState.CustomAction.Builder("dislike", "Не нравится",
+                .addCustomAction(new PlaybackState.CustomAction.Builder("dislike", "РќРµ РЅСЂР°РІРёС‚СЃСЏ",
                         R.drawable.ic_dislike).build())
-                .addCustomAction(new PlaybackState.CustomAction.Builder("like", liked ? "Убрать из «Мне нравится»" : "Нравится",
+                .addCustomAction(new PlaybackState.CustomAction.Builder("like", liked ? "РЈР±СЂР°С‚СЊ РёР· В«РњРЅРµ РЅСЂР°РІРёС‚СЃСЏВ»" : "РќСЂР°РІРёС‚СЃСЏ",
                         liked ? R.drawable.ic_liked : R.drawable.ic_like).build())
                 .build());
 
         NotificationManager nm = ctx.getSystemService(NotificationManager.class);
         if (nm.getNotificationChannel(CHANNEL) == null) {
-            NotificationChannel ch = new NotificationChannel(CHANNEL, "Плеер", NotificationManager.IMPORTANCE_LOW);
+            NotificationChannel ch = new NotificationChannel(CHANNEL, "РџР»РµРµСЂ", NotificationManager.IMPORTANCE_LOW);
             ch.setShowBadge(false);
             nm.createNotificationChannel(ch);
         }
-        // До Android 13 кнопки берутся из уведомления, а не из сессии.
+        // Р”Рѕ Android 13 РєРЅРѕРїРєРё Р±РµСЂСѓС‚СЃСЏ РёР· СѓРІРµРґРѕРјР»РµРЅРёСЏ, Р° РЅРµ РёР· СЃРµСЃСЃРёРё.
         Notification.Builder b = new Notification.Builder(ctx, CHANNEL)
                 .setSmallIcon(R.drawable.ic_star)
                 .setContentTitle(title)
@@ -131,11 +131,11 @@ public class MediaService extends Service {
                 .setVisibility(Notification.VISIBILITY_PUBLIC)
                 .setShowWhen(false)
                 .setOngoing(isPlaying)
-                .addAction(button(ctx, R.drawable.ic_prev, "Предыдущий", PREV))
-                .addAction(isPlaying ? button(ctx, R.drawable.ic_pause, "Пауза", PAUSE)
-                        : button(ctx, R.drawable.ic_play, "Слушать", PLAY))
-                .addAction(button(ctx, R.drawable.ic_next, "Следующий", NEXT))
-                .addAction(button(ctx, liked ? R.drawable.ic_liked : R.drawable.ic_like, "Нравится", LIKE))
+                .addAction(button(ctx, R.drawable.ic_prev, "РџСЂРµРґС‹РґСѓС‰РёР№", PREV))
+                .addAction(isPlaying ? button(ctx, R.drawable.ic_pause, "РџР°СѓР·Р°", PAUSE)
+                        : button(ctx, R.drawable.ic_play, "РЎР»СѓС€Р°С‚СЊ", PLAY))
+                .addAction(button(ctx, R.drawable.ic_next, "РЎР»РµРґСѓСЋС‰РёР№", NEXT))
+                .addAction(button(ctx, liked ? R.drawable.ic_liked : R.drawable.ic_like, "РќСЂР°РІРёС‚СЃСЏ", LIKE))
                 .setStyle(new Notification.MediaStyle()
                         .setMediaSession(session.getSessionToken())
                         .setShowActionsInCompactView(0, 1, 2));
@@ -160,7 +160,7 @@ public class MediaService extends Service {
         return new Notification.Action.Builder(android.graphics.drawable.Icon.createWithResource(ctx, icon), title, pi).build();
     }
 
-    /** Фокус звука и «шумный» выход: звонок ставит паузу, выдернутые наушники тоже. */
+    /** Р¤РѕРєСѓСЃ Р·РІСѓРєР° Рё В«С€СѓРјРЅС‹Р№В» РІС‹С…РѕРґ: Р·РІРѕРЅРѕРє СЃС‚Р°РІРёС‚ РїР°СѓР·Сѓ, РІС‹РґРµСЂРЅСѓС‚С‹Рµ РЅР°СѓС€РЅРёРєРё С‚РѕР¶Рµ. */
     private static void setPlaying(boolean now) {
         if (now == playing || app == null) {
             return;
@@ -223,7 +223,7 @@ public class MediaService extends Service {
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
         running = this;
-        // Система ждёт startForeground в ответ на startForegroundService, даже если это пауза.
+        // РЎРёСЃС‚РµРјР° Р¶РґС‘С‚ startForeground РІ РѕС‚РІРµС‚ РЅР° startForegroundService, РґР°Р¶Рµ РµСЃР»Рё СЌС‚Рѕ РїР°СѓР·Р°.
         foreground();
         if (!playing) {
             stopForeground(STOP_FOREGROUND_DETACH);
@@ -235,7 +235,7 @@ public class MediaService extends Service {
         return START_NOT_STICKY;
     }
 
-    // Окно Slint поднимается раз на процесс, поэтому смахнутое приложение закрываем целиком.
+    // РћРєРЅРѕ Slint РїРѕРґРЅРёРјР°РµС‚СЃСЏ СЂР°Р· РЅР° РїСЂРѕС†РµСЃСЃ, РїРѕСЌС‚РѕРјСѓ СЃРјР°С…РЅСѓС‚РѕРµ РїСЂРёР»РѕР¶РµРЅРёРµ Р·Р°РєСЂС‹РІР°РµРј С†РµР»РёРєРѕРј.
     @Override
     public void onTaskRemoved(Intent root) {
         android.os.Process.killProcess(android.os.Process.myPid());

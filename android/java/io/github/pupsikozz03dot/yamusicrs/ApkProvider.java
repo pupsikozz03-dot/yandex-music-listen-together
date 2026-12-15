@@ -1,4 +1,4 @@
-package io.github.spolzermod.yamusicrs;
+package io.github.pupsikozz03dot.yamusicrs;
 
 import android.content.ContentProvider;
 import android.content.ContentValues;

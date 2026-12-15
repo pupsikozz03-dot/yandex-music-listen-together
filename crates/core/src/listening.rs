@@ -987,8 +987,8 @@ impl Session {
                 self.last_auto_seek = Instant::now();
             }
         } else if resuming {
-            if (cur_pos - target).abs() > 0.20 {
-                let _ = self.player.seek((target + 0.10).min(86400.0));
+            if (cur_pos - target).abs() > 0.04 {
+                let _ = self.player.seek((target + 0.12).min(86400.0));
                 self.last_auto_seek = Instant::now();
             }
         } else if (cur_pos - target).abs() > 0.35 && self.last_auto_seek.elapsed() >= Duration::from_millis(2500) {
