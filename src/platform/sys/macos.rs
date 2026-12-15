@@ -108,6 +108,7 @@ pub fn reveal_file(path: &str) {
     }
 }
 
+#[allow(dead_code)]
 pub fn trim_memory() {}
 
 pub fn release_memory() {}

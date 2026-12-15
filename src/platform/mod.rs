@@ -100,6 +100,8 @@ pub fn cleanup_tray() {
 
 /// Подписаться на команды системного медиаплеера (SMTC на Windows, MPRIS на Linux).
 pub fn install_media(player: &Player, on_event: impl Fn(MediaEvent) + Send + Sync + 'static) {
+    #[cfg(not(any(windows, target_os = "linux")))]
+    let _ = (player, on_event);
     #[cfg(windows)]
     smtc::spawn(player.clone(), move |e| {
         let ev = match e {
