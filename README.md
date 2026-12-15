@@ -6,7 +6,7 @@
 [![Скачиваний](https://img.shields.io/github/downloads/pupsikozz03-dot/yandex-music-listen-together/total?label=%D0%A1%D0%BA%D0%B0%D1%87%D0%B8%D0%B2%D0%B0%D0%BD%D0%B8%D0%B9&color=242428&labelColor=141416)](https://github.com/pupsikozz03-dot/yandex-music-listen-together/releases)
 [![Поддержка](https://img.shields.io/badge/%D0%9F%D0%BE%D0%B4%D0%B4%D0%B5%D1%80%D0%B6%D0%BA%D0%B0-GitHub%20Issues-242428?labelColor=141416)](https://github.com/pupsikozz03-dot/yandex-music-listen-together/issues)
 
-**[Скачать для Windows (.exe)](https://github.com/pupsikozz03-dot/yandex-music-listen-together/releases/latest/download/yamusic-rs.exe)** · **[Скачать для Android (.apk)](https://github.com/pupsikozz03-dot/yandex-music-listen-together/releases/latest/download/yamusic-rs-arm64-v8a.apk)** · **[English version](README.en.md)**
+**[Скачать для Windows (.exe)](https://github.com/pupsikozz03-dot/yandex-music-listen-together/releases/latest/download/yamusic-rs.exe)** · **[Скачать для Android (.apk)](https://github.com/pupsikozz03-dot/yandex-music-listen-together/releases/latest/download/yamusic-rs-arm64-v8a.apk)** · **[iPhone (.ipa)](https://github.com/pupsikozz03-dot/yandex-music-listen-together/releases/latest/download/yamusic-rs-ios.ipa)** · **[macOS (.dmg)](https://github.com/pupsikozz03-dot/yandex-music-listen-together/releases/latest/download/yamusic-rs-macos-arm64.dmg)** · **[English version](README.en.md)**
 
 ---
 
@@ -50,8 +50,24 @@
 1. Скачайте [`yamusic-rs-arm64-v8a.apk`](https://github.com/pupsikozz03-dot/yandex-music-listen-together/releases/latest/download/yamusic-rs-arm64-v8a.apk) и установите APK.
 2. При обновлении с версий **v1.2.6 и выше** новые релизы устанавливаются прямо из приложения (**Профиль → Проверить обновления**) с отображением процентов загрузки. *(Если ранее стояла сборка до `v1.2.6` со старым идентификатором пакета, её нужно один раз удалить перед установкой).*
 
-### Linux и macOS
-- Сборка под Linux (x86_64 / ARM64) и macOS доступна из исходников (см. ниже). Для Linux поддерживаются форматы `.deb`, `.rpm`, `AppImage` и сборка через `cargo`.
+### Linux, macOS и iPhone (iOS)
+- **macOS (Apple Silicon, arm64):** в релизах публикуется [`yamusic-rs-macos-arm64.dmg`](https://github.com/pupsikozz03-dot/yandex-music-listen-together/releases/latest/download/yamusic-rs-macos-arm64.dmg). Приложение без платной подписи Apple, поэтому при первом запуске откройте через **ПКМ → Открыть** (или `xattr -cr "/Applications/Яндекс Музыка RS.app"`). *Сборка автоматически компилируется и проходит тесты на `macos-latest` в GitHub Actions, но вживую на реальном Mac ещё не проверялась.*
+- **iPhone / iOS (arm64):** [`yamusic-rs-ios.ipa`](https://github.com/pupsikozz03-dot/yandex-music-listen-together/releases/latest/download/yamusic-rs-ios.ipa) устанавливается бесплатно через **Sideloadly**, **AltStore**, **SideStore** (или **TrollStore**). Поддерживаются фоновый звук и управление с экрана блокировки.
+- **Linux (x86_64 / ARM64):** в релизах доступны `.deb`, `.rpm` и `AppImage`.
+
+---
+
+## Платформы и статус работы
+
+| Платформа | Формат | Статус | Что важно знать |
+| :--- | :--- | :--- | :--- |
+| **Windows 10/11** | `.exe` | Проверено в работе | Автообновление в 1 клик, трей, Discord-статус, медиа-клавиши |
+| **Android 8.0+** | `.apk` | Проверено в работе | Фоновый сервис, управление из шторки, автообновление с процентами |
+| **iPhone (iOS 14+)** | `.ipa` | Собрано, на тесте | Фоновое аудио (`AVAudioSession`), экран блокировки, установка через Sideloadly/AltStore |
+| **macOS 11+ (arm64)** | `.dmg` | Автотесты на CI | Собрано на `macos-latest`, живого теста на Mac пока не было |
+| **Linux** | `.deb` / `.rpm` / `AppImage` | Автотесты на CI | x86_64 и aarch64, MPRIS, локальные сборки |
+
+> **Как работает без Яндекс Плюса:** как и в официальном клиенте, для прослушивания полных треков и создания/участия в комнатах с полной музыкой нужна активная подписка **Яндекс Плюс** на вашем аккаунте. Без Плюса доступны только превью и базовый интерфейс.
 
 ---
 
