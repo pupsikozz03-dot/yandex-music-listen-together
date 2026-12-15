@@ -570,7 +570,7 @@ export component App inherits EdgeSwipeGuard {
                     height: parent.size;
                     border-radius: card-box.card.round ? self.width / 2 : 8px * parent.scale;
                     clip: true;
-                    background: #ffffff14;
+                    background: card-box.card.round ? #ffffff14 : transparent;
                     Image {
                         width: parent.width;
                         height: parent.height;
@@ -578,25 +578,25 @@ export component App inherits EdgeSwipeGuard {
                         image-fit: cover;
                     }
                 }
-                Rectangle {
+                if card-box.card.round: Rectangle {
                     x: (parent.width - parent.size) / 2;
                     y: 40px - parent.size / 2;
                     width: parent.size;
                     height: parent.size;
-                    border-radius: card-box.card.round ? self.width / 2 : 8px * parent.scale;
+                    border-radius: self.width / 2;
                     border-width: 1px;
                     border-color: #ffffff33;
                 }
                 VerticalLayout {
                     x: 5px;
-                    y: 40px + parent.size / 2 + 3px;
+                    y: 76px;
                     width: 124px;
                     alignment: start;
                     spacing: 2px;
                     if card-box.card.description != "": Text {
                         text: card-box.card.description;
                         color: #ffffff80;
-                        font-size: 12px * card-box.scale;
+                        font-size: 12px;
                         font-weight: 500;
                         horizontal-alignment: center;
                         overflow: elide;
@@ -604,12 +604,12 @@ export component App inherits EdgeSwipeGuard {
                     Text {
                         text: card-box.card.name;
                         color: #fff;
-                        font-size: 15px * card-box.scale;
+                        font-size: 14px;
                         font-weight: 500;
                         horizontal-alignment: center;
                         wrap: word-wrap;
                         overflow: elide;
-                        max-height: 40px * card-box.scale;
+                        max-height: 40px;
                     }
                 }
                 TouchArea {

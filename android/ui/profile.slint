@@ -27,6 +27,7 @@ export global Prof {
     in-out property <[float]> eq-gains;
     in property <string> version;
     in property <string> update;
+    in property <string> update-progress;
     callback changed();
     callback less-ai-changed();
     callback eq-changed();
@@ -771,12 +772,28 @@ export component AboutPage inherits Rectangle {
         y: root.height - self.preferred-height - 24px;
         height: self.preferred-height;
         Text {
-            text: "Яндекс Музыка RS " + Prof.version + (Prof.update != "" ? "\nДоступна версия " + Prof.update : "");
+            text: "Яндекс Музыка RS " + Prof.version;
             color: T.fg.with-alpha(0.48);
             font-size: 15px;
             horizontal-alignment: center;
-            TouchArea {
-                clicked => { Prof.link("update"); }
+        }
+        if Prof.update != "": HorizontalLayout {
+            alignment: center;
+            padding-top: 10px;
+            Rectangle {
+                width: upd-lbl.preferred-width + 40px;
+                height: 44px;
+                border-radius: 22px;
+                background: upd-ta.pressed ? #f0d400 : #ffe100;
+                upd-lbl := Text {
+                    text: Prof.update-progress != "" ? Prof.update-progress : "Обновить до " + Prof.update;
+                    color: #000;
+                    font-size: 16px;
+                    font-weight: 600;
+                }
+                upd-ta := TouchArea {
+                    clicked => { Prof.link("update"); }
+                }
             }
         }
         Rectangle { height: 16px; }
@@ -817,7 +834,7 @@ export component AboutPage inherits Rectangle {
         }
         Text {
             height: 72px;
-            text: "Неофициальный клиент Яндекс Музыки\ngithub.com/SpolzerMod/yamusic-rs";
+            text: "Неофициальный клиент Яндекс Музыки\ngithub.com/pupsikozz03-dot/yandex-music-listen-together";
             color: T.fg.with-alpha(0.48);
             font-size: 15px;
             horizontal-alignment: center;

@@ -26,7 +26,7 @@ const PAUSE_MAX: Duration = Duration::from_secs(10 * 60);
 /// активность, хотя клиент отвечает «принято»: статус виден только себе.
 const TEXT_MAX: usize = 128;
 /// Ссылка первой кнопки статуса: сайт со скачиванием.
-const SITE_URL: &str = "https://spolzermod.github.io/yamusic-rs/";
+const SITE_URL: &str = "https://github.com/pupsikozz03-dot/yandex-music-listen-together";
 
 #[derive(Clone, Default)]
 pub struct DiscordCfg {

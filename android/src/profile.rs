@@ -156,7 +156,8 @@ pub fn bind(ui: &App, player: &Player) {
         c.save();
     });
 
-    p.on_link(|id| {
+    let weak = ui.as_weak();
+    p.on_link(move |id| {
         let url = match id.as_str() {
             "plus" => "https://plus.yandex.ru/my".to_string(),
             "support" => SUPPORT_CHAT.into(),
@@ -168,7 +169,9 @@ pub fn bind(ui: &App, player: &Player) {
             "recommendations" => "https://music.yandex.ru/legal/recommendations/ru/#music".into(),
             "components" => env!("CARGO_PKG_REPOSITORY").into(),
             "update" => {
-                start_update();
+                if let Some(ui) = weak.upgrade() {
+                    start_update(&ui);
+                }
                 return;
             }
             _ => return,
@@ -252,7 +255,7 @@ fn check_updates(ui: &App) {
     });
 }
 
-fn start_update() {
+fn start_update(ui: &App) {
     let Some(rel) = LATEST.with(|p| p.borrow().clone()) else { return };
     let Some((url, size, sha)) = rel.apk else {
         sys::open_url(&rel.page);
@@ -266,16 +269,38 @@ fn start_update() {
         crate::toast("Обновление уже скачивается…");
         return;
     }
-    crate::toast("Скачиваем обновление…");
+    ui.global::<Prof>().set_update_progress("Скачивание: 0%".into());
+    let weak = ui.as_weak();
     std::thread::spawn(move || {
+        use std::io::Read;
         let res = (|| -> Result<(), String> {
-            let bytes = update::http_client(APP)?
+            let mut resp = update::http_client(APP)?
                 .get(&url)
                 .timeout(std::time::Duration::from_secs(600))
                 .send()
                 .and_then(|r| r.error_for_status())
-                .and_then(|r| r.bytes())
                 .map_err(|e| format!("загрузка: {}", yamusic_core::config::chain(&e)))?;
+            let total = resp.content_length().unwrap_or(size).max(1);
+            let mut bytes = Vec::with_capacity(total as usize);
+            let mut buf = [0u8; 65536];
+            let mut last_pct = 0u64;
+            loop {
+                let n = resp.read(&mut buf).map_err(|e| format!("загрузка: {e}"))?;
+                if n == 0 {
+                    break;
+                }
+                bytes.extend_from_slice(&buf[..n]);
+                let pct = ((bytes.len() as u64) * 100 / total).min(100);
+                if pct >= last_pct + 2 || pct == 100 {
+                    last_pct = pct;
+                    let weak = weak.clone();
+                    let _ = slint::invoke_from_event_loop(move || {
+                        if let Some(ui) = weak.upgrade() {
+                            ui.global::<Prof>().set_update_progress(format!("Скачивание: {pct}%").into());
+                        }
+                    });
+                }
+            }
             if bytes.len() as u64 != size {
                 return Err("файл скачался не целиком".into());
             }
@@ -293,6 +318,9 @@ fn start_update() {
         })();
         let _ = slint::invoke_from_event_loop(move || {
             UPDATING.with(|u| *u.borrow_mut() = false);
+            if let Some(ui) = weak.upgrade() {
+                ui.global::<Prof>().set_update_progress("".into());
+            }
             if let Err(e) = res {
                 log(format!("обновление apk: {e}"));
                 crate::toast(format!("Ошибка обновления: {e}"));
