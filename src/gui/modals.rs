@@ -20,7 +20,7 @@ use crate::platform::sys;
 use super::{keys, state, with_ctx, App, Ctx, Page, T, Theme};
 use super::shell::{apply_mode, check_updates_now, clear_update};
 
-const DONATE_URL: &str = "https://pay.cloudtips.ru/p/befb620d";
+const DONATE_URL: &str = "https://pay.cloudtips.ru/p/d737d8b7";
 
 /// Чат поддержки, как `createSupportChatUrl` оригинала.
 pub(super) const SUPPORT_CHAT: &str =
