@@ -1,75 +1,98 @@
-﻿<div align="center">
+﻿# Яндекс Музыка — Слушать вместе (Desktop & Android)
 
-<img src="docs/logo.png" width="112" height="112" alt="">
+> Независимый нативный клиент Яндекс Музыки на **Rust** с полноценными комнатами для **совместного прослушивания до 32 человек** на Windows, Android и Linux.
 
-# Яндекс Музыка: Слушать вместе (RS)
+[![Релиз](https://img.shields.io/github/v/release/pupsikozz03-dot/yandex-music-listen-together?label=%D0%9F%D0%BE%D1%81%D0%BB%D0%B5%D0%B4%D0%BD%D0%B8%D0%B9%20%D1%80%D0%B5%D0%BB%D0%B8%D0%B7&color=ffd60a&labelColor=141416)](https://github.com/pupsikozz03-dot/yandex-music-listen-together/releases/latest)
+[![Скачиваний](https://img.shields.io/github/downloads/pupsikozz03-dot/yandex-music-listen-together/total?label=%D0%A1%D0%BA%D0%B0%D1%87%D0%B8%D0%B2%D0%B0%D0%BD%D0%B8%D0%B9&color=242428&labelColor=141416)](https://github.com/pupsikozz03-dot/yandex-music-listen-together/releases)
+[![Поддержка](https://img.shields.io/badge/%D0%9F%D0%BE%D0%B4%D0%B4%D0%B5%D1%80%D0%B6%D0%BA%D0%B0-GitHub%20Issues-242428?labelColor=141416)](https://github.com/pupsikozz03-dot/yandex-music-listen-together/issues)
 
-Лёгкий клиент Яндекс Музыки на Rust для Windows и Android с **совместным прослушиванием**, ролями участников и синхронизацией в реальном времени.
-
-**Русский** · [English](README.en.md)
-
-[![Релиз](https://img.shields.io/github/v/release/pupsikozz03-dot/yandex-music-listen-together?label=%D1%80%D0%B5%D0%BB%D0%B8%D0%B7&color=ffd60a&labelColor=1c1c1f)](https://github.com/pupsikozz03-dot/yandex-music-listen-together/releases/latest)
-[![Скачиваний](https://img.shields.io/github/downloads/pupsikozz03-dot/yandex-music-listen-together/total?label=%D1%81%D0%BA%D0%B0%D1%87%D0%B8%D0%B2%D0%B0%D0%BD%D0%B8%D0%B9&color=2b2b30&labelColor=1c1c1f)](https://github.com/pupsikozz03-dot/yandex-music-listen-together/releases)
-[![Звёзды](https://img.shields.io/github/stars/pupsikozz03-dot/yandex-music-listen-together?label=%D0%B7%D0%B2%D1%91%D0%B7%D0%B4&color=2b2b30&labelColor=1c1c1f)](https://github.com/pupsikozz03-dot/yandex-music-listen-together/stargazers)
-
-<a href="https://github.com/pupsikozz03-dot/yandex-music-listen-together/releases/latest/download/yamusic-rs.exe"><img height="40" alt="Скачать для Windows" src="https://img.shields.io/badge/Windows-%D1%81%D0%BA%D0%B0%D1%87%D0%B0%D1%82%D1%8C%20.exe-ffd60a?style=for-the-badge&logo=windows&logoColor=white&labelColor=1c1c1f"></a>&nbsp;
-<a href="https://github.com/pupsikozz03-dot/yandex-music-listen-together/releases/latest/download/yamusic-rs-arm64-v8a.apk"><img height="40" alt="Скачать для Android" src="https://img.shields.io/badge/Android-%D1%81%D0%BA%D0%B0%D1%87%D0%B0%D1%82%D1%8C%20.apk-ffd60a?style=for-the-badge&logo=android&logoColor=white&labelColor=1c1c1f"></a>
-
-</div>
+**[Скачать для Windows (.exe)](https://github.com/pupsikozz03-dot/yandex-music-listen-together/releases/latest/download/yamusic-rs.exe)** · **[Скачать для Android (.apk)](https://github.com/pupsikozz03-dot/yandex-music-listen-together/releases/latest/download/yamusic-rs-arm64-v8a.apk)** · **[English version](README.en.md)**
 
 ---
 
-## Что добавлено и изменено в этом проекте
+## Совместное прослушивание
 
-Проект развивает лёгкий нативный клиент на Rust, делая главный упор на **совместное прослушивание музыки с друзьями между ПК и телефоном**:
+Главная задача этой сборки — **слушать музыку синхронно с друзьями** независимо от устройства (ПК ↔ телефон, ПК ↔ ПК, телефон ↔ телефон):
 
-- **Комнаты «Слушать вместе» до 8 человек** (Windows ↔ Android, Windows ↔ Windows, Android ↔ Android) со сквозным шифрованием.
-- **Роли и права доступа:** создатель комнаты может назначать **Диджеев** и **Слушателей**, а также отдельно разрешать или запрещать переключение треков, перемотку и паузу. При попытке ограниченного действия у слушателя показывается понятное уведомление.
-- **Синхронизация воспроизведения:** учёт сетевой задержки и контрольная подстройка позиции после старта трека и снятия с паузы.
-- **Удобный вход в комнату:** автоматическая подстановка тире (`XXXX-XXXX-XXXX`), авто-верхний регистр и адаптация под экранную клавиатуру на Android.
-- **Работа в фоне на Android:** приложение не выгружается и продолжает играть и синхронизироваться при переключении в другие программы.
-- **Встроенное автообновление:** проверка новых релизов и установка обновлений прямо из приложения с отображением прогресса загрузки (`.exe` на Windows и `.apk` на Android).
+- **До 32 участников в одной комнате:** создатель может настроить лимит комнаты (по умолчанию 8, максимум 32). Весь трафик комнаты шифруется ключом на базе кода комнаты.
+- **Гибкое управление правами и роли:**
+  - **Создатель** — управляет комнатой, лимитом, правами и ролями участников.
+  - **Диджей** — имеет полный доступ к управлению воспроизведением.
+  - **Слушатель** — подчиняется настройкам доступа комнаты: можно отдельно разрешать или запрещать **переключение треков**, **перемотку** и **паузу/плей**. При попытке ограниченного действия выводится уведомление.
+- **Синхронизация без лишних задержек:** оценка сетевой задержки в реальном времени и контрольная подстройка позиции после старта трека и снятия с паузы.
+- **Удобное подключение:** автоматическая подстановка тире в коде (`XXXX-XXXX-XXXX`), авто-верхний регистр и корректная прокрутка при открытии клавиатуры на Android.
+- **Стабильная работа в фоне на Android:** сервис продолжает воспроизведение и синхронизацию при сворачивании и переключении между приложениями.
 
-## Основные возможности клиента
+---
 
-- «Моя волна», поиск, коллекция, подкасты и аудиокниги, тексты песен, эквалайзер и мини-плеер.
-- Скачивание треков в локальные файлы с обложками и тегами.
-- Классическая и современная темы оформления, лёгкий режим без анимаций.
-- Статус «Слушает …» в Discord (на ПК).
-- Малое потребление памяти (~64 МБ ОЗУ и ~34 МБ один `.exe` на Windows; ~11 МБ `.apk` на Android).
+## Возможности самого клиента
 
-> Проект неофициальный и не связан с Яндексом. Для входа нужен ваш аккаунт Яндекса и подписка Плюс для полных треков.
+- **Полный функционал Яндекс Музыки:** «Моя волна» с настройками, поиск, коллекция, плейлисты, альбомы, исполнители, подкасты и аудиокниги.
+- **Звук и текст:** синхронизированный текст песни, встроенный 10-полосный эквалайзер с пресетами, мини-плеер.
+- **Скачивание треков:** сохранение музыки на диск в MP3 или FLAC (при наличии) с обложками и тегами в папки `Исполнитель/Альбом`.
+- **Гибкий внешний вид:** современная и классическая темы (светлая/тёмная/системная), «Лёгкий» режим без анимаций.
+- **Интеграция с ПК:** системное управление медиа-клавишами и статус «Слушает …» в Discord.
+- **Низкое потребление ресурсов:** нативный интерфейс на Rust + Slint без Electron и браузерных движков (~60–100 МБ ОЗУ, один компактный файл).
 
-## Установка
+---
 
-### Windows
-1. Скачайте [`yamusic-rs.exe`](https://github.com/pupsikozz03-dot/yandex-music-listen-together/releases/latest/download/yamusic-rs.exe) в любую папку — установщик не нужен, всё работает из одного файла.
-2. Запустите и войдите через [ya.ru/device](https://ya.ru/device) по коду с экрана.
-3. Чтобы создать комнату или подключиться к другу, откройте меню трека («···» → **Слушать вместе**) или кнопку комнаты в плеере.
+## Установка и первый запуск
 
-### Android
-1. Скачайте [`yamusic-rs-arm64-v8a.apk`](https://github.com/pupsikozz03-dot/yandex-music-listen-together/releases/latest/download/yamusic-rs-arm64-v8a.apk) и установите на телефон.
-2. Последующие обновления можно устанавливать прямо из раздела **Профиль → Настройки / О приложении → Проверить обновления**.
+> Приложение неофициальное и не связано с Яндексом. Для работы требуется авторизация в вашем аккаунте Яндекса (для полных треков — активная подписка Яндекс Плюс). Токен хранится локально только на вашем устройстве.
+
+### Windows (10 / 11)
+1. Скачайте [`yamusic-rs.exe`](https://github.com/pupsikozz03-dot/yandex-music-listen-together/releases/latest/download/yamusic-rs.exe) в удобную папку (установщик не требуется).
+2. При первом запуске Windows SmartScreen может показать предупреждение из-за отсутствия платной цифровой подписи — нажмите **«Подробнее» → «Выполнить в любом случае»**.
+3. Авторизуйтесь через [ya.ru/device](https://ya.ru/device), введя код с экрана.
+4. Для запуска комнаты нажмите **«···» → «Слушать вместе»** или откройте иконку комнаты в плеере.
+
+### Android (8.0 и выше, arm64-v8a)
+1. Скачайте [`yamusic-rs-arm64-v8a.apk`](https://github.com/pupsikozz03-dot/yandex-music-listen-together/releases/latest/download/yamusic-rs-arm64-v8a.apk) и установите APK.
+2. При обновлении с версий **v1.2.6 и выше** новые релизы устанавливаются прямо из приложения (**Профиль → Проверить обновления**) с отображением процентов загрузки. *(Если ранее стояла сборка до `v1.2.6` со старым идентификатором пакета, её нужно один раз удалить перед установкой).*
+
+### Linux и macOS
+- Сборка под Linux (x86_64 / ARM64) и macOS доступна из исходников (см. ниже). Для Linux поддерживаются форматы `.deb`, `.rpm`, `AppImage` и сборка через `cargo`.
+
+---
+
+## Обновление и удаление
+
+- **Автообновление:** и на Windows, и на Android приложение само проверяет новые релизы на GitHub, скачивает обновление с отображением прогресса, проверяет его и устанавливает/перезапускается.
+- **Удаление:**
+  - на **Windows** достаточно удалить `yamusic-rs.exe` (конфиги и кэш при необходимости лежат в `%APPDATA%\yamusic-rs`);
+  - на **Android** — обычное удаление приложения через систему.
+
+---
 
 ## Сборка из исходников
 
-Нужен стабильный Rust (`rust-version = 1.95`) и окружение под целевую платформу:
+Требуется Rust (`rust-version = 1.95`):
 
 ```powershell
-# Windows (проверка, тесты и релиз)
+# Проверка кода и тесты
 cargo lint
 cargo tests
+
+# Релизный бинарник для текущей ОС (Windows / Linux / macOS)
 cargo build --release
 
-# Android (arm64-v8a)
+# Подписанный Android APK (требуются Android SDK / NDK / Java 17)
 .\android\build.ps1 -Abi arm64-v8a
 ```
 
-## Поддержка и обратная связь
+---
 
-- Нашли баг или есть идея? Создайте обращение в [GitHub Issues](https://github.com/pupsikozz03-dot/yandex-music-listen-together/issues) (кнопка поддержки в приложении ведёт туда же).
-- Поддержать развитие проекта: [CloudTips](https://pay.cloudtips.ru/p/d737d8b7).
+## Частые вопросы
 
-## Лицензия
+- **Безопасно ли вводить аккаунт?**  
+  Авторизация идёт напрямую через официальный механизм `ya.ru/device`. Приложение не отправляет логин/пароль и токен на сторонние серверы — весь сетевой обмен комнаты передаёт только ID трека, позицию и команды управления в зашифрованном виде.
+- **Можно ли проверить, из чего собран релиз?**  
+  Весь исходный код открыт в этом репозитории и полностью совпадает с публикуемыми сборками.
 
-Распространяется по лицензии **GPL-3.0-only** ([LICENSE](LICENSE)). Основано на открытом проекте [yamusic-rs](https://github.com/SpolzerMod/yamusic-rs).
+---
+
+## Поддержка и лицензия
+
+- **Сообщить об ошибке или предложить идею:** [GitHub Issues](https://github.com/pupsikozz03-dot/yandex-music-listen-together/issues) (туда же ведёт кнопка поддержки внутри приложения).
+- **Поддержать разработку:** [CloudTips](https://pay.cloudtips.ru/p/d737d8b7).
+- **Лицензия:** проект распространяется под лицензией **GPL-3.0-only** ([LICENSE](LICENSE)), на базе открытого кода [yamusic-rs](https://github.com/SpolzerMod/yamusic-rs).
