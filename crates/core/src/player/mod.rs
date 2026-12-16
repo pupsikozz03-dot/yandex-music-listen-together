@@ -122,7 +122,6 @@ pub enum Cmd {
     Prev,
     Seek(f32),
     Volume(f32),
-    Speed(f32),
     Loudness(Loudness),
     LikeTrack(Track, Option<LikeCompleted>),
     Dislike(Option<LikeCompleted>),

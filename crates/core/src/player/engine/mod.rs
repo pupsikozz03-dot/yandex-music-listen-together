@@ -553,11 +553,6 @@ impl Engine {
                 self.volume = v.clamp(0.0, 1.0);
                 self.apply_volume();
             }
-            Cmd::Speed(sp) => {
-                if let Some(s) = self.sink() {
-                    s.set_speed(sp.clamp(0.5, 2.0));
-                }
-            }
             Cmd::Loudness(l) => {
                 self.loudness = l;
                 self.apply_volume();

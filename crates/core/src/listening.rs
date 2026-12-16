@@ -465,7 +465,6 @@ struct Session {
     verify_sync_at: Option<Instant>,
     last_auto_seek: Instant,
     drift_hits: u8,
-    sync_speed: f32,
     control_grace_until: Instant,
     one_way_latency: f32,
     failed_track: Option<String>,
@@ -547,7 +546,6 @@ impl Session {
             verify_sync_at: None,
             last_auto_seek: Instant::now() - Duration::from_secs(5),
             drift_hits: 0,
-            sync_speed: 1.0,
             control_grace_until: Instant::now() - Duration::from_secs(5),
             one_way_latency: 0.08,
             failed_track: None,
@@ -933,24 +931,13 @@ impl Session {
     }
 
     fn apply_latest(&mut self) {
-        if self.leader == self.uid {
-            self.set_sync_speed(1.0);
-            return;
-        }
-        if self.applying || self.choosing > 0 || self.pending_choice.is_some() || !self.connected {
+        if self.applying || self.choosing > 0 || self.pending_choice.is_some() || !self.connected || self.leader == self.uid {
             return;
         }
         let Some((snap, received_at, latency)) = self.latest.take() else { return };
         self.applying = true;
         self.apply_snapshot(&snap, received_at, latency);
         self.applying = false;
-    }
-
-    fn set_sync_speed(&mut self, speed: f32) {
-        if (self.sync_speed - speed).abs() > 0.001 {
-            self.sync_speed = speed;
-            self.player.send(Cmd::Speed(speed));
-        }
     }
 
     fn target_position(snap: &Snapshot, received_at: Instant, latency: f32) -> f32 {
@@ -1008,10 +995,8 @@ impl Session {
         if self.initial_seek {
             self.initial_seek = false;
             self.drift_hits = 0;
-            self.set_sync_speed(1.0);
-            if (cur_pos - target).abs() > 0.20 {
-                let lead = if snap.playing { 0.04 } else { 0.0 };
-                let _ = self.player.seek((target + lead).min(86400.0));
+            if (cur_pos - target).abs() > 0.18 {
+                let _ = self.player.seek(target.min(86400.0));
                 self.last_auto_seek = Instant::now();
             }
             if snap.playing {
@@ -1019,43 +1004,25 @@ impl Session {
             }
         } else if resuming {
             self.drift_hits = 0;
-            self.set_sync_speed(1.0);
             if (cur_pos - target).abs() > 0.10 {
-                let _ = self.player.seek((target + 0.04).min(86400.0));
+                let _ = self.player.seek(target.min(86400.0));
                 self.last_auto_seek = Instant::now();
             }
             self.verify_sync_at = Some(Instant::now() + Duration::from_millis(650));
         } else if !snap.playing {
             self.drift_hits = 0;
             self.verify_sync_at = None;
-            self.set_sync_speed(1.0);
-        } else {
-            let diff = target - cur_pos;
-            if diff.abs() > 0.70 {
-                if self.last_auto_seek.elapsed() >= Duration::from_millis(5000) {
-                    self.drift_hits = self.drift_hits.saturating_add(1);
-                    if self.drift_hits >= 4 {
-                        self.drift_hits = 0;
-                        self.set_sync_speed(1.0);
-                        let _ = self.player.seek(target.min(86400.0));
-                        self.last_auto_seek = Instant::now();
-                    }
+        } else if (cur_pos - target).abs() > 0.65 {
+            if self.last_auto_seek.elapsed() >= Duration::from_millis(6000) {
+                self.drift_hits = self.drift_hits.saturating_add(1);
+                if self.drift_hits >= 5 {
+                    self.drift_hits = 0;
+                    let _ = self.player.seek(target.min(86400.0));
+                    self.last_auto_seek = Instant::now();
                 }
-            } else {
-                self.drift_hits = 0;
-                let desired = if diff > 0.25 {
-                    1.06
-                } else if diff > 0.06 || (self.sync_speed > 1.0 && diff > 0.025) {
-                    1.03
-                } else if diff < -0.25 {
-                    0.94
-                } else if diff < -0.06 || (self.sync_speed < 1.0 && diff < -0.025) {
-                    0.97
-                } else {
-                    1.0
-                };
-                self.set_sync_speed(desired);
             }
+        } else {
+            self.drift_hits = 0;
         }
         if snap.playing && !cur.playing {
             if cur.paused { self.player.send(Cmd::Resume) } else { self.player.send(Cmd::PlayPause) }
@@ -1463,15 +1430,9 @@ impl Session {
         }
         let target = Self::target_position(&remote.state, remote.received_at, remote.latency);
         let cur_pos = live_position(&cur);
-        let diff = target - cur_pos;
-        if diff.abs() > 0.35 && self.last_auto_seek.elapsed() >= Duration::from_millis(500) {
-            self.set_sync_speed(1.0);
+        if (cur_pos - target).abs() > 0.18 && self.last_auto_seek.elapsed() >= Duration::from_millis(500) {
             let _ = self.player.seek(target.min(86400.0));
             self.last_auto_seek = Instant::now();
-        } else if diff > 0.06 {
-            self.set_sync_speed(1.04);
-        } else if diff < -0.06 {
-            self.set_sync_speed(0.96);
         }
     }
 
@@ -1480,7 +1441,6 @@ impl Session {
             return;
         }
         self.closed = true;
-        self.set_sync_speed(1.0);
         if self.connected {
             if self.role == Role::Host {
                 let _ = self.send(json!({ "type": "bye" }), None);
