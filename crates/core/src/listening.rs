@@ -941,7 +941,7 @@ impl Session {
     }
 
     fn target_position(snap: &Snapshot, received_at: Instant, latency: f32) -> f32 {
-        let output_offset = if cfg!(target_os = "android") { 0.22 } else { 0.04 };
+        let output_offset = if cfg!(target_os = "android") { 0.16 } else { 0.0 };
         let elapsed = received_at.elapsed().as_secs_f32() + latency.max(0.0) + output_offset;
         snap.position + if snap.playing { elapsed.max(0.0) * snap.speed } else { 0.0 }
     }
@@ -953,12 +953,14 @@ impl Session {
         let cur_key = cur.track.as_ref().map(Track::full_id);
         let same = cur_key.as_deref().is_some_and(|k| same_track(k, &snap.track));
         if !same {
+            if self.expecting.as_deref() == Some(snap.track.as_str()) {
+                self.latest = Some((snap.clone(), received_at, latency));
+                return;
+            }
             if self.failed_track.as_deref() == Some(snap.track.as_str()) && Instant::now() < self.retry_at {
                 self.latest = Some((snap.clone(), received_at, latency));
                 return;
             }
-            self.failed_track = Some(snap.track.clone());
-            self.retry_at = Instant::now() + Duration::from_secs(5);
             self.expecting = Some(snap.track.clone());
             let ids = vec![snap.track.clone()];
             let mut tracks = self.api.tracks(&ids).ok().unwrap_or_default();
@@ -970,6 +972,7 @@ impl Session {
             if let Some(mut tracks) = fetched {
                 if !tracks.is_empty() {
                     let track = tracks.remove(0);
+                    self.failed_track = None;
                     self.player.send(Cmd::PlayList {
                         source: Source::List { kind: ListKind::Tracks, id: snap.track.clone(), title: track.title.clone() },
                         tracks: vec![track],
@@ -977,10 +980,14 @@ impl Session {
                         after: After::Wave(Source::Wave),
                     });
                     self.initial_seek = true;
+                    self.latest = Some((snap.clone(), received_at, latency));
                     self.report(Phase::Connected, "Загружаем трек из комнаты…");
                     return;
                 }
             }
+            self.expecting = None;
+            self.failed_track = Some(snap.track.clone());
+            self.retry_at = Instant::now() + Duration::from_secs(3);
             self.report(Phase::Connected, "Не удалось открыть этот трек. Проверим его ещё раз.");
             self.latest = Some((snap.clone(), received_at, latency));
             return;
@@ -1430,7 +1437,7 @@ impl Session {
         }
         let target = Self::target_position(&remote.state, remote.received_at, remote.latency);
         let cur_pos = live_position(&cur);
-        if (cur_pos - target).abs() > 0.12 && self.last_auto_seek.elapsed() >= Duration::from_millis(500) {
+        if (cur_pos - target).abs() > 0.22 && self.last_auto_seek.elapsed() >= Duration::from_millis(500) {
             let _ = self.player.seek(target.min(86400.0));
             self.last_auto_seek = Instant::now();
         }
