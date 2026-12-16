@@ -14,7 +14,7 @@ import { GridPage } from "grid.slint";
 import { AccountMenu, SettingsPage, LoginScreen } from "account.slint";
 import { FullscreenPlayer } from "fullscreen.slint";
 import { TrackMenu, SoundSettings } from "popups.slint";
-import { ShortcutsModal, OverviewModal, AboutModal, VibeInviteModal, RoomModal } from "modals.slint";
+import { ShortcutsModal, OverviewModal, AboutModal, VibeInviteModal, RoomModal, UpdateNotesModal } from "modals.slint";
 import { TrackAboutModal } from "track_about.slint";
 import { TrackCard } from "track_card.slint";
 import { T, App, Dialogs } from "state.slint";
@@ -705,6 +705,20 @@ export component AppWindow inherits Window {
                 clicked => { App.update-install(); }
             }
         }
+    }
+
+    // «Что изменилось» в уведомлении об обновлении.
+    if App.update-notes-open: Rectangle {
+        background: Theme.background-color-primary-enabled-overlay;
+        TouchArea { clicked => { App.update-notes-open = false; } }
+    }
+    if App.update-notes-open: Fade {
+        x: (parent.width - upd-notes-modal.width) / 2;
+        y: (parent.height - upd-notes-modal.height) / 2;
+        width: upd-notes-modal.width;
+        height: upd-notes-modal.height;
+        rise: 12px;
+        upd-notes-modal := UpdateNotesModal { }
     }
 
     // Пояснение к «!»: над значком, как всплывающая подсказка оригинала.

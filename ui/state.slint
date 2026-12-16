@@ -37,6 +37,8 @@ export global App {
     in property <bool> toast-icon-unset;
     // Новая версия на GitHub (src/update.rs): пусто — обновлений нет.
     in property <string> update-version;
+    in-out property <bool> update-notes-open;
+    in-out property <string> update-notes;
     // Установщик скачивается.
     in property <bool> update-busy;
     in property <bool> update-install-supported;

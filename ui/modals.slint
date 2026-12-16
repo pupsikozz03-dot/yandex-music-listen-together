@@ -717,3 +717,66 @@ export component RoomModal inherits Rectangle {
         }
     }
 }
+
+export component UpdateNotesModal inherits Rectangle {
+    width: 440px;
+    height: min(440px, max(240px, notes-body.preferred-height + 150px));
+    border-radius: App.classic ? 0px : Theme.radius-size-xl;
+    background: Theme.background-color-primary-enabled-popover;
+    border-width: 1px;
+    border-color: Theme.controls-color-secondary-outline-selected;
+    drop-shadow-blur: 24px;
+    drop-shadow-offset-y: 8px;
+    drop-shadow-color: #00000059;
+    TouchArea { }
+
+    VerticalLayout {
+        padding: Theme.spacer-size-xl;
+        spacing: Theme.spacer-size-m;
+        HorizontalLayout {
+            spacing: Theme.spacer-size-m;
+            Label {
+                text: "Что нового в " + App.update-version;
+                font-family: "YS Music Headline";
+                font-size: 20px;
+                font-weight: 700;
+                color: Theme.controls-color-primary-text-enabled-variant;
+                vertical-alignment: center;
+                horizontal-stretch: 1;
+                overflow: elide;
+            }
+            Rectangle {
+                width: 32px;
+                height: 32px;
+                border-radius: 16px;
+                background: upd-close-ta.has-hover ? Theme.controls-color-secondary-default-hovered : Theme.controls-color-secondary-default-enabled;
+                Icon { source: Icons.close-small; size: 20px; colorize: Theme.controls-color-primary-text-enabled-variant; }
+                upd-close-ta := TouchArea {
+                    mouse-cursor: MouseCursor.pointer;
+                    clicked => { App.update-notes-open = false; }
+                }
+            }
+        }
+        Flickable {
+            vertical-stretch: 1;
+            content-height: notes-body.preferred-height;
+            notes-body := Label {
+                width: parent.width;
+                text: App.update-notes;
+                wrap: word-wrap;
+                font-family: "YS Text";
+                font-size: 14px;
+                color: Theme.controls-color-primary-text-enabled-variant;
+            }
+        }
+        HorizontalLayout {
+            alignment: end;
+            spacing: Theme.spacer-size-s;
+            PillButton {
+                text: "Понятно";
+                primary: true;
+                clicked => { App.update-notes-open = false; }
+            }
+        }
+    }
+}

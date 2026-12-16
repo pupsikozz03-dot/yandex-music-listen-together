@@ -29,6 +29,83 @@ pub struct Release {
     pub exe: Option<(String, u64, String)>,
     /// APK для Android: адрес, размер и SHA-256.
     pub apk: Option<(String, u64, String)>,
+    /// Отформатированный список изменений без эмодзи и лишнего markdown.
+    pub notes: String,
+}
+
+fn is_emoji(c: char) -> bool {
+    let u = c as u32;
+    (0x1F000..=0x1FAFF).contains(&u)
+        || (0x2600..=0x27BF).contains(&u)
+        || (0xFE00..=0xFE0F).contains(&u)
+        || u == 0x200D
+}
+
+fn strip_markdown_links(s: &str) -> String {
+    let mut out = String::with_capacity(s.len());
+    let mut rest = s;
+    while let Some(open) = rest.find('[') {
+        out.push_str(&rest[..open]);
+        let after = &rest[open + 1..];
+        if let Some(close) = after.find("](") {
+            let label = &after[..close];
+            let tail = &after[close + 2..];
+            if let Some(end) = tail.find(')') {
+                out.push_str(label);
+                rest = &tail[end + 1..];
+                continue;
+            }
+        }
+        out.push('[');
+        rest = after;
+    }
+    out.push_str(rest);
+    out
+}
+
+/// Превращает тело GitHub-релиза в чистый список по точкам без смайликов и лишних ссылок.
+pub fn format_release_notes(body: &str) -> String {
+    let mut lines = Vec::new();
+    for raw in body.lines() {
+        let trimmed = raw.trim();
+        if trimmed.is_empty() {
+            continue;
+        }
+        let lower = trimmed.to_ascii_lowercase();
+        if lower.starts_with("### что скачать")
+            || lower.starts_with("## what's changed")
+            || trimmed.starts_with('|')
+            || trimmed.starts_with("---")
+        {
+            break;
+        }
+        if trimmed.starts_with('#') {
+            continue;
+        }
+        let item = trimmed
+            .trim_start_matches(['-', '*', '•'])
+            .trim();
+        if item.is_empty() {
+            continue;
+        }
+        let no_links = strip_markdown_links(item);
+        let clean: String = no_links
+            .replace("**", "")
+            .replace("__", "")
+            .replace('`', "")
+            .chars()
+            .filter(|&c| !is_emoji(c))
+            .collect();
+        let clean = clean.split_whitespace().collect::<Vec<_>>().join(" ");
+        if !clean.is_empty() {
+            lines.push(format!("• {clean}"));
+        }
+    }
+    if lines.is_empty() {
+        "• Плановое обновление и улучшения стабильности.".to_string()
+    } else {
+        lines.join("\n")
+    }
 }
 
 /// Страница GitHub Release с изменениями в новой версии.
@@ -133,6 +210,7 @@ pub fn check(app: AppInfo<'_>) -> Result<Option<Release>, String> {
         let sha = a.get("digest")?.as_str()?.strip_prefix("sha256:")?.to_ascii_lowercase();
         Some((url, size, sha))
     });
+    let notes = format_release_notes(v.get("body").and_then(|b| b.as_str()).unwrap_or(""));
     Ok(Some(Release {
         version: tag.trim_start_matches('v').to_string(),
         // Страницу откроет браузер системы: адрес из ответа берём, только если это https.
@@ -142,6 +220,7 @@ pub fn check(app: AppInfo<'_>) -> Result<Option<Release>, String> {
             .unwrap_or_else(|| app.repository.to_string()),
         exe,
         apk,
+        notes,
     }))
 }
 
@@ -173,5 +252,18 @@ mod tests {
         // 403 не из-за лимита.
         assert_eq!(retry_at(&headers(&[("x-ratelimit-remaining", "41"), ("x-ratelimit-reset", "4600")]), 1000), None);
         assert_eq!(retry_at(&headers(&[]), 1000), None);
+    }
+
+    #[test]
+    fn release_notes_formatting() {
+        let raw = "## Яндекс Музыка (v1.2.14)\n### Что изменилось\n- **Фикс** [синхры](https://example.com) 🚀\n* Улучшена `стабильность` ✅\n### Что скачать\n| Win | exe |";
+        assert_eq!(
+            format_release_notes(raw),
+            "• Фикс синхры\n• Улучшена стабильность"
+        );
+        assert_eq!(
+            format_release_notes(""),
+            "• Плановое обновление и улучшения стабильности."
+        );
     }
 }

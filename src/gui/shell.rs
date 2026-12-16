@@ -341,6 +341,7 @@ fn check_updates(weak: &slint::Weak<AppWindow>) {
             Ok(Some(r)) => {
                 app.set_update_can_install(cfg!(windows) && r.exe.is_some());
                 app.set_update_version(r.version.clone().into());
+                app.set_update_notes(r.notes.clone().into());
                 let status = format!("Проверено в {time}: доступна версия {}", r.version);
                 UPDATE.with(|u| *u.borrow_mut() = Some(r));
                 status
@@ -383,9 +384,16 @@ pub(super) fn start_updates(ui: &AppWindow) {
             std::thread::sleep(yamusic_core::update::next_check());
         }
     });
-    ui.global::<App>().on_update_changes(|| {
-        if let Some(r) = UPDATE.with(|u| u.borrow().clone()) {
-            sys::open_url(&yamusic_core::update::changes_url(crate::platform::update::APP, &r.version));
+    let weak_changes = ui.as_weak();
+    ui.global::<App>().on_update_changes(move || {
+        if let Some(ui) = weak_changes.upgrade() {
+            let app = ui.global::<App>();
+            if app.get_update_notes().is_empty() {
+                if let Some(r) = UPDATE.with(|u| u.borrow().clone()) {
+                    app.set_update_notes(r.notes.into());
+                }
+            }
+            app.set_update_notes_open(true);
         }
     });
     ui.global::<App>().on_update_install(|| {

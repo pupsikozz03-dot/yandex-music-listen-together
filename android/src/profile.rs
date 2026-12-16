@@ -243,9 +243,12 @@ fn check_updates(ui: &App) {
         Ok(Some(r)) => {
             let _ = slint::invoke_from_event_loop(move || {
                 let ver = r.version.clone();
+                let notes = r.notes.clone();
                 LATEST.with(|p| *p.borrow_mut() = Some(r));
                 if let Some(ui) = weak.upgrade() {
-                    ui.global::<Prof>().set_update(ver.into());
+                    let p = ui.global::<Prof>();
+                    p.set_update(ver.into());
+                    p.set_update_notes(notes.into());
                 }
             });
         }

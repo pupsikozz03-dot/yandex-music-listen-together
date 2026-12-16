@@ -28,6 +28,8 @@ export global Prof {
     in property <string> version;
     in property <string> update;
     in property <string> update-progress;
+    in-out property <string> update-notes;
+    in-out property <bool> update-notes-open;
     callback changed();
     callback less-ai-changed();
     callback eq-changed();
@@ -779,20 +781,36 @@ export component AboutPage inherits Rectangle {
         }
         if Prof.update != "": HorizontalLayout {
             alignment: center;
+            spacing: 12px;
             padding-top: 10px;
             Rectangle {
-                width: upd-lbl.preferred-width + 40px;
+                width: upd-lbl.preferred-width + 36px;
                 height: 44px;
                 border-radius: 22px;
                 background: upd-ta.pressed ? #f0d400 : #ffe100;
                 upd-lbl := Text {
                     text: Prof.update-progress != "" ? Prof.update-progress : "Обновить до " + Prof.update;
                     color: #000;
-                    font-size: 16px;
+                    font-size: 15px;
                     font-weight: 600;
                 }
                 upd-ta := TouchArea {
                     clicked => { Prof.link("update"); }
+                }
+            }
+            if Prof.update-notes != "": Rectangle {
+                width: chg-lbl.preferred-width + 28px;
+                height: 44px;
+                border-radius: 22px;
+                background: T.card;
+                chg-lbl := Text {
+                    text: "Что изменилось";
+                    color: T.fg;
+                    font-size: 15px;
+                    font-weight: 500;
+                }
+                TouchArea {
+                    clicked => { Prof.update-notes-open = true; }
                 }
             }
         }
@@ -894,6 +912,54 @@ export component LogoutSheet inherits Sheet {
         }
         TouchArea {
             clicked => { Prof.logout-open = false; }
+        }
+    }
+}
+
+export component UpdateNotesSheet inherits Sheet {
+    panel-height: min(440px, max(260px, mob-notes.preferred-height + 170px));
+    panel-color: T.dark ? #141414 : #fff;
+    open <=> Prof.update-notes-open;
+    Text {
+        x: 20px;
+        y: 36px;
+        width: parent.width - 40px;
+        text: "Что нового в " + Prof.update;
+        color: T.fg;
+        font-family: T.display-font;
+        font-size: 20px;
+        font-weight: 700;
+        overflow: elide;
+    }
+    Flickable {
+        x: 20px;
+        y: 76px;
+        width: parent.width - 40px;
+        height: parent.height - 156px;
+        content-height: mob-notes.preferred-height;
+        mob-notes := Text {
+            width: parent.width;
+            text: Prof.update-notes;
+            color: T.fg.with-alpha(0.9);
+            font-size: 15px;
+            wrap: word-wrap;
+        }
+    }
+    Rectangle {
+        x: 20px;
+        y: parent.height - 64px;
+        width: parent.width - 40px;
+        height: 44px;
+        border-radius: 22px;
+        background: #ffe100;
+        Text {
+            text: "Понятно";
+            color: #000;
+            font-size: 16px;
+            font-weight: 600;
+        }
+        TouchArea {
+            clicked => { Prof.update-notes-open = false; }
         }
     }
 }

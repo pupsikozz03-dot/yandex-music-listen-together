@@ -3,7 +3,7 @@
 import { Icons, WheelCard, Row, ArtistCard, Now, Cover, T } from "common.slint";
 import { Player } from "player.slint";
 import { MenuSheet, QualitySheet, TimerSheet, TrackSheet, PickSheet, ArtistsSheet, AboutSheet, SortSheet, RoomSheet } from "sheets.slint";
-import { Prof, ProfileScreens, AboutPage, LogoutSheet } from "profile.slint";
+import { Prof, ProfileScreens, AboutPage, LogoutSheet, UpdateNotesSheet } from "profile.slint";
 import { Pages, PageView, MiniPlayer, PCard, PRow, PBlock, PPage } from "pages.slint";
 
 export { Icons, WheelCard, Row, ArtistCard, Now, Pages, PCard, PRow, PBlock, PPage, Prof, T }
@@ -754,6 +754,10 @@ export component App inherits EdgeSwipeGuard {
         height: root.height;
     }
     LogoutSheet {
+        width: root.width;
+        height: root.height;
+    }
+    UpdateNotesSheet {
         width: root.width;
         height: root.height;
     }
