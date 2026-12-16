@@ -492,7 +492,8 @@ impl Engine {
                 s.login.clear();
                 s.uid.clear();
             }
-            Cmd::Resume => self.resume(),
+            Cmd::Resume if self.paused => self.resume(),
+            Cmd::Resume => {}
             Cmd::Leave(done) => {
                 if let Some(job) = self.progress_job(false) {
                     job();
@@ -505,7 +506,7 @@ impl Engine {
                 let _ = done.send(());
             }
             Cmd::PlayPause if self.paused => self.resume(),
-            Cmd::PlayPause => {
+            Cmd::PlayPause | Cmd::Pause if !self.paused => {
                 self.save_progress(false);
                 self.paused = true;
                 if let Some(l) = &mut self.wave.listen {
@@ -526,6 +527,7 @@ impl Engine {
                 }
                 self.publish_soon();
             }
+            Cmd::PlayPause | Cmd::Pause => {}
             Cmd::Next => {
                 self.errors_in_row = 0;
                 if self.q.current.is_some() {

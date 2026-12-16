@@ -446,6 +446,8 @@ struct Session {
     leader: String,
     revision: u64,
     sequence: u64,
+    host_seq: u64,
+    last_host_seq: u64,
     guests: HashMap<String, Guest>,
     remote: Option<Remote>,
     latest: Option<(Snapshot, Instant, f32)>,
@@ -464,6 +466,7 @@ struct Session {
     initial_seek: bool,
     verify_sync_at: Option<Instant>,
     last_auto_seek: Instant,
+    play_sync_until: Instant,
     drift_hits: u8,
     control_grace_until: Instant,
     one_way_latency: f32,
@@ -527,6 +530,8 @@ impl Session {
             leader: String::new(),
             revision: 0,
             sequence: 0,
+            host_seq: 0,
+            last_host_seq: 0,
             guests: HashMap::new(),
             remote: None,
             latest: None,
@@ -545,6 +550,7 @@ impl Session {
             initial_seek: false,
             verify_sync_at: None,
             last_auto_seek: Instant::now() - Duration::from_secs(5),
+            play_sync_until: Instant::now() - Duration::from_secs(5),
             drift_hits: 0,
             control_grace_until: Instant::now() - Duration::from_secs(5),
             one_way_latency: 0.08,
@@ -686,8 +692,10 @@ impl Session {
                 self.last_broadcast = Some((cur.clone(), Instant::now()));
             }
         }
+        self.host_seq += 1;
         let mut out = serde_json::Map::new();
         out.insert("type".into(), json!("push"));
+        out.insert("hostSeq".into(), json!(self.host_seq));
         out.insert("leader".into(), json!(self.leader));
         out.insert("revision".into(), json!(self.revision));
         out.insert("count".into(), json!(self.count));
@@ -848,17 +856,8 @@ impl Session {
                 let _ = self.player.seek(p);
             }
             Control::Toggle => self.player.send(Cmd::PlayPause),
-            Control::Pause => {
-                if self.player.state().playing {
-                    self.player.send(Cmd::PlayPause);
-                }
-            }
-            Control::Play => {
-                let s = self.player.state();
-                if !s.playing {
-                    if s.paused { self.player.send(Cmd::Resume) } else { self.player.send(Cmd::PlayPause) }
-                }
-            }
+            Control::Pause => self.player.send(Cmd::Pause),
+            Control::Play => self.player.send(Cmd::Resume),
         }
         let _ = position;
         self.controlling = false;
@@ -941,7 +940,7 @@ impl Session {
     }
 
     fn target_position(snap: &Snapshot, received_at: Instant, latency: f32) -> f32 {
-        let output_offset = if cfg!(target_os = "android") { 0.16 } else { 0.0 };
+        let output_offset = if cfg!(target_os = "android") { 0.14 } else { 0.0 };
         let elapsed = received_at.elapsed().as_secs_f32() + latency.max(0.0) + output_offset;
         snap.position + if snap.playing { elapsed.max(0.0) * snap.speed } else { 0.0 }
     }
@@ -1031,10 +1030,14 @@ impl Session {
         } else {
             self.drift_hits = 0;
         }
-        if snap.playing && !cur.playing {
-            if cur.paused { self.player.send(Cmd::Resume) } else { self.player.send(Cmd::PlayPause) }
-        } else if !snap.playing && cur.playing {
-            self.player.send(Cmd::PlayPause);
+        if Instant::now() >= self.play_sync_until {
+            if snap.playing && !cur.playing {
+                self.player.send(Cmd::Resume);
+                self.play_sync_until = Instant::now() + Duration::from_millis(250);
+            } else if !snap.playing && cur.playing {
+                self.player.send(Cmd::Pause);
+                self.play_sync_until = Instant::now() + Duration::from_millis(250);
+            }
         }
     }
 
@@ -1158,9 +1161,11 @@ impl Session {
                 }
                 let guest_role = self.guests.get(&from).map(|g| g.role).unwrap_or(GuestRole::Listener);
                 let snapshot = self.state_for_guest().map(|s| Self::snapshot_json(&s)).unwrap_or(Value::Null);
+                self.host_seq += 1;
                 let mut out = serde_json::Map::new();
                 out.insert("type".into(), json!("state"));
                 out.insert("seq".into(), json!(seq));
+                out.insert("hostSeq".into(), json!(self.host_seq));
                 out.insert("leader".into(), json!(self.leader));
                 out.insert("revision".into(), json!(self.revision));
                 out.insert("count".into(), json!(self.count));
@@ -1187,6 +1192,9 @@ impl Session {
         }
         if let Some(r) = msg.get("role").and_then(Value::as_str).and_then(GuestRole::parse) {
             self.guest_role = r;
+        }
+        if revision > self.revision {
+            self.last_host_seq = 0;
         }
         self.set_leader(leader.to_string(), revision);
         if self.count != previous
@@ -1278,6 +1286,14 @@ impl Session {
                     return;
                 }
                 self.last_seen = Instant::now();
+                if let Some(r) = self.last_request.as_mut() { r.replied = true; }
+                let host_seq = msg.get("hostSeq").and_then(Value::as_u64).unwrap_or(0);
+                if host_seq > 0 {
+                    if host_seq < self.last_host_seq {
+                        return;
+                    }
+                    self.last_host_seq = host_seq;
+                }
                 self.apply_room_meta(&msg, leader, revision);
                 if Instant::now() < self.control_grace_until {
                     return;
@@ -1310,6 +1326,13 @@ impl Session {
                 }
                 self.last_seen = Instant::now();
                 if let Some(r) = self.last_request.as_mut() { r.replied = true; }
+                let host_seq = msg.get("hostSeq").and_then(Value::as_u64).unwrap_or(0);
+                if host_seq > 0 && host_seq < self.last_host_seq {
+                    return;
+                }
+                if host_seq > 0 {
+                    self.last_host_seq = host_seq;
+                }
                 let choice_ack = msg.get("choiceAck").and_then(Value::as_u64).unwrap_or(0);
                 if let Some(p) = &self.pending_choice {
                     if choice_ack == p.seq {
