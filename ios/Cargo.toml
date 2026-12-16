@@ -1,6 +1,6 @@
 [package]
 name = "yamusic-rs-ios"
-version = "1.2.15"
+version = "1.2.16"
 edition = "2021"
 rust-version = "1.95"
 license = "GPL-3.0-only"

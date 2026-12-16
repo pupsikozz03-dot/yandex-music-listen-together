@@ -941,7 +941,7 @@ impl Session {
     }
 
     fn target_position(snap: &Snapshot, received_at: Instant, latency: f32) -> f32 {
-        let output_offset = if cfg!(target_os = "android") { 0.12 } else { 0.0 };
+        let output_offset = if cfg!(target_os = "android") { 0.22 } else { 0.04 };
         let elapsed = received_at.elapsed().as_secs_f32() + latency.max(0.0) + output_offset;
         snap.position + if snap.playing { elapsed.max(0.0) * snap.speed } else { 0.0 }
     }
@@ -1430,7 +1430,7 @@ impl Session {
         }
         let target = Self::target_position(&remote.state, remote.received_at, remote.latency);
         let cur_pos = live_position(&cur);
-        if (cur_pos - target).abs() > 0.18 && self.last_auto_seek.elapsed() >= Duration::from_millis(500) {
+        if (cur_pos - target).abs() > 0.12 && self.last_auto_seek.elapsed() >= Duration::from_millis(500) {
             let _ = self.player.seek(target.min(86400.0));
             self.last_auto_seek = Instant::now();
         }
