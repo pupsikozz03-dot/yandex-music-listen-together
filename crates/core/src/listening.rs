@@ -933,7 +933,11 @@ impl Session {
     }
 
     fn apply_latest(&mut self) {
-        if self.applying || self.choosing > 0 || self.pending_choice.is_some() || !self.connected || self.leader == self.uid {
+        if self.leader == self.uid {
+            self.set_sync_speed(1.0);
+            return;
+        }
+        if self.applying || self.choosing > 0 || self.pending_choice.is_some() || !self.connected {
             return;
         }
         let Some((snap, received_at, latency)) = self.latest.take() else { return };
@@ -996,6 +1000,10 @@ impl Session {
         }
         self.expecting = None;
         self.failed_track = None;
+        if cur.loading || cur.duration <= 0.0 {
+            self.latest = Some((snap.clone(), received_at, latency));
+            return;
+        }
         let resuming = snap.playing && !cur.playing;
         if self.initial_seek {
             self.initial_seek = false;
