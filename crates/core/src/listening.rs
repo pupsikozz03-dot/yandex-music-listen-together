@@ -742,7 +742,7 @@ impl Session {
                     true
                 } else {
                     let expected = prev.position + if prev.playing { prev_at.elapsed().as_secs_f32() * prev.speed } else { 0.0 };
-                    (expected - cur.position).abs() > 0.40
+                    (expected - cur.position).abs() > 0.65
                 }
             }
         };
@@ -1004,10 +1004,10 @@ impl Session {
         } else if !snap.playing {
             self.drift_hits = 0;
             self.verify_sync_at = None;
-        } else if (cur_pos - target).abs() > 0.35 {
-            if self.last_auto_seek.elapsed() >= Duration::from_millis(4000) {
+        } else if (cur_pos - target).abs() > 0.65 {
+            if self.last_auto_seek.elapsed() >= Duration::from_millis(6000) {
                 self.drift_hits = self.drift_hits.saturating_add(1);
-                if self.drift_hits >= 3 {
+                if self.drift_hits >= 5 {
                     self.drift_hits = 0;
                     let _ = self.player.seek(target.min(86400.0));
                     self.last_auto_seek = Instant::now();
@@ -1423,7 +1423,7 @@ impl Session {
         let elapsed = remote.received_at.elapsed().as_secs_f32() + remote.latency.max(0.0);
         let target = remote.state.position + elapsed.max(0.0) * remote.state.speed;
         let cur_pos = live_position(&cur);
-        if (cur_pos - target).abs() > 0.25 && self.last_auto_seek.elapsed() >= Duration::from_millis(500) {
+        if (cur_pos - target).abs() > 0.22 && self.last_auto_seek.elapsed() >= Duration::from_millis(500) {
             let _ = self.player.seek(target.min(86400.0));
             self.last_auto_seek = Instant::now();
         }
