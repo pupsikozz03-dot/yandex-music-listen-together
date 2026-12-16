@@ -482,7 +482,7 @@ impl Flickable {
 #[cfg(not(target_os = "ios"))]
 pub(super) const DISTANCE_THRESHOLD: LogicalLength = LogicalLength::new(8 as _);
 #[cfg(target_os = "ios")]
-pub(super) const DISTANCE_THRESHOLD: LogicalLength = LogicalLength::new(10 as _);
+pub(super) const DISTANCE_THRESHOLD: LogicalLength = LogicalLength::new(5 as _);
 /// Time required before we stop caring about child event if the mouse hasn't been moved
 pub(super) const DURATION_THRESHOLD: Duration = Duration::from_millis(500);
 /// The delay to which press are forwarded to the inner item

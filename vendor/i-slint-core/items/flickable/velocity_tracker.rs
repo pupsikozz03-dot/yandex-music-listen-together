@@ -49,7 +49,7 @@ use core::time::Duration;
 //
 // Shared by every tracking strategy: if the release comes this long after the
 // last sample, the pointer is considered to have stopped.
-const ASSUME_POINTER_MOVE_STOPPED: Duration = Duration::from_millis(40);
+const ASSUME_POINTER_MOVE_STOPPED: Duration = Duration::from_millis(90);
 
 /// Logical pixels per second. Always `f32`: with an integer `Coord`, a rate would be
 /// truncated to whole pixels per second.

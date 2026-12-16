@@ -170,8 +170,8 @@ export component Player inherits Rectangle {
 
     y: root.open ? root.drag : root.height;
     animate y {
-        duration: root.dragging ? 0ms : 300ms;
-        easing: ease-out;
+        duration: root.dragging ? 0ms : 240ms;
+        easing: cubic-bezier(0.22, 1, 0.36, 1);
     }
     visible: self.y < root.height - 1px;
     background: Now.bg;

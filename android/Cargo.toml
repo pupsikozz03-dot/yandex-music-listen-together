@@ -1,6 +1,6 @@
 [package]
 name = "yamusic-rs-android"
-version = "1.2.17"
+version = "1.2.18"
 edition = "2021"
 rust-version = "1.95"
 license = "GPL-3.0-only"
@@ -38,7 +38,7 @@ i-slint-core = { path = "../vendor/i-slint-core" }
 i-slint-compiler = { path = "../vendor/i-slint-compiler" }
 
 [profile.release]
-opt-level = "s"
+opt-level = 3
 lto = true
 codegen-units = 1
 strip = true
