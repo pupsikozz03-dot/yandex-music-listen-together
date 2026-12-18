@@ -485,54 +485,54 @@ export component Player inherits Rectangle {
                 border-radius: 14px;
                 clip: true;
                 opacity: (Now.room-active && !Now.room-host && !Now.room-dj) ? 0.45 : (wave-ta.pressed ? 0.78 : 1.0);
-                border-width: Now.track-wave-active ? 1.5px : 0px;
-                border-color: Now.track-wave-active ? #ffe100cc : #ffffff00;
+                border-width: 0px;
                 background: Now.track-wave-active
-                    ? @linear-gradient(170deg, #ffe10044 0%, #ffe10022 50%, #ffffff38 100%)
+                    ? @linear-gradient(155deg, #ffffff55 0%, #ffffff22 45%, #ffffff4f 100%)
                     : @linear-gradient(170deg, #ffffff40 0%, #ffffff1f 45%, #ffffff47 100%);
-                animate opacity, border-color, background {
+                animate opacity, background {
                     duration: 180ms;
                     easing: ease-out;
                 }
                 Rectangle {
-                    x: Now.track-wave-active ? parent.width * 0.2 : parent.width * 0.55;
+                    x: Now.track-wave-active ? parent.width * 0.15 : parent.width * 0.55;
                     y: 22px;
-                    width: parent.width * 0.6;
+                    width: parent.width * 0.65;
                     height: 60px;
                     border-radius: 30px;
                     background: Now.track-wave-active
-                        ? @radial-gradient(circle, #ffe10055 0%, #ffe10000 70%)
+                        ? @radial-gradient(circle, #ffffff55 0%, #ffffff00 70%)
                         : @radial-gradient(circle, #ffffff40 0%, #ffffff00 70%);
                 }
                 Text {
                     y: 8px;
                     width: parent.width;
-                    text: Now.track-wave-active ? "Волна по треку запущена" : "Моя волна по треку";
-                    color: Now.track-wave-active ? #ffe100 : #ffffffb3;
+                    text: Now.track-wave-active ? "Моя волна по треку · запущена" : "Моя волна по треку";
+                    color: Now.track-wave-active ? #ffffffe6 : #ffffffb3;
                     font-size: 13px;
-                    font-weight: Now.track-wave-active ? 700 : 500;
+                    font-weight: Now.track-wave-active ? 600 : 500;
                     horizontal-alignment: center;
                     animate color { duration: 180ms; easing: ease-out; }
                 }
                 HorizontalLayout {
+                    x: 12px;
                     y: 24px;
+                    width: parent.width - 24px;
                     height: 24px;
                     alignment: center;
-                    spacing: 4px;
+                    spacing: 6px;
                     Image {
                         y: 3px;
                         width: 18px;
                         height: 18px;
-                        source: Now.icons.play-small;
-                        colorize: Now.track-wave-active ? #ffe100 : #fff;
-                        animate colorize { duration: 180ms; easing: ease-out; }
+                        source: (Now.track-wave-active && Now.playing) ? Now.icons.pause : Now.icons.play-small;
+                        colorize: #fff;
                     }
                     Text {
                         text: (Now.track-wave-active && Now.track-wave-title != "") ? Now.track-wave-title : Now.title;
                         color: #fff;
                         font-family: "YS Music Headline";
                         font-weight: 700;
-                        font-size: 19px;
+                        font-size: 18px;
                         overflow: elide;
                         vertical-alignment: center;
                     }
@@ -894,7 +894,7 @@ export component Player inherits Rectangle {
             }
         }
     }
-    Text {
+    if Now.pill == "": Text {
         x: 96px;
         y: root.header-y + 15px;
         width: root.width - 192px;
@@ -904,6 +904,28 @@ export component Player inherits Rectangle {
         font-weight: 500;
         horizontal-alignment: center;
         overflow: elide;
+    }
+    if Now.pill != "": VerticalLayout {
+        x: 96px;
+        y: root.header-y + 6px;
+        width: root.width - 192px;
+        spacing: 1px;
+        Text {
+            text: Now.source;
+            color: #ffffff99;
+            font-size: 12px;
+            font-weight: 400;
+            horizontal-alignment: center;
+            overflow: elide;
+        }
+        Text {
+            text: Now.pill;
+            color: #ffffff;
+            font-size: 14px;
+            font-weight: 700;
+            horizontal-alignment: center;
+            overflow: elide;
+        }
     }
     // Название альбома или плейлиста в шапке открывает его.
     TouchArea {

@@ -408,14 +408,33 @@ impl Api {
         Ok(Lyrics { text: vec!["Текст для этого трека пока не найден".into()], ..Default::default() })
     }
 
+    fn strip_parens(s: &str) -> String {
+        let mut out = String::with_capacity(s.len());
+        let mut depth_round = 0usize;
+        let mut depth_square = 0usize;
+        for ch in s.chars() {
+            match ch {
+                '(' => depth_round += 1,
+                ')' if depth_round > 0 => depth_round -= 1,
+                '[' => depth_square += 1,
+                ']' if depth_square > 0 => depth_square -= 1,
+                _ if depth_round == 0 && depth_square == 0 => out.push(ch),
+                _ => {}
+            }
+        }
+        out.split_whitespace().collect::<Vec<_>>().join(" ")
+    }
+
     fn lyrics_ovh(&self, title: &str, artist: &str) -> Option<Lyrics> {
-        let clean_title = title.trim();
+        let clean_title = Self::strip_parens(title);
         let clean_artist = artist.split(',').next().unwrap_or(artist).trim();
         if clean_title.is_empty() || clean_artist.is_empty() {
             return None;
         }
         let url = format!("https://api.lyrics.ovh/v1/{clean_artist}/{clean_title}");
-        let req = self.http.get(&url).header("User-Agent", "YaMusicListenTogether/1.2");
+        let req = self.http.get(&url)
+            .header("User-Agent", "YaMusicListenTogether/1.2")
+            .timeout(std::time::Duration::from_millis(2500));
         let (st, body) = self.send_text(req).ok()?;
         if !st.is_success() {
             return None;
@@ -434,6 +453,7 @@ impl Api {
 
     fn lyrics_lrclib(&self, title: &str, artist: &str, duration_ms: u64) -> Option<Lyrics> {
         let clean_title = title.trim();
+        let stripped_title = Self::strip_parens(clean_title);
         let clean_artist = artist.split(',').next().unwrap_or(artist).trim();
         if clean_title.is_empty() {
             return None;
@@ -457,6 +477,7 @@ impl Api {
         };
         let get_req = self.http.get("https://lrclib.net/api/get")
             .header("User-Agent", "YaMusicListenTogether/1.2")
+            .timeout(std::time::Duration::from_secs(4))
             .query(&[("track_name", clean_title), ("artist_name", clean_artist), ("duration", dur_sec.as_str())]);
         if let Ok((st, body)) = self.send_text(get_req) {
             if st.is_success() {
@@ -467,16 +488,23 @@ impl Api {
                 }
             }
         }
-        let q = if clean_artist.is_empty() { clean_title.to_string() } else { format!("{clean_artist} {clean_title}") };
-        let search_req = self.http.get("https://lrclib.net/api/search")
-            .header("User-Agent", "YaMusicListenTogether/1.2")
-            .query(&[("q", q.as_str())]);
-        if let Ok((st, body)) = self.send_text(search_req) {
-            if st.is_success() {
-                if let Ok(Value::Array(arr)) = serde_json::from_str::<Value>(&body) {
-                    for item in arr.iter().take(5) {
-                        if let Some(l) = parse_item(item) {
-                            return Some(l);
+        let mut queries = Vec::new();
+        queries.push(if clean_artist.is_empty() { clean_title.to_string() } else { format!("{clean_artist} {clean_title}") });
+        if !stripped_title.is_empty() && stripped_title != clean_title {
+            queries.push(if clean_artist.is_empty() { stripped_title } else { format!("{clean_artist} {stripped_title}") });
+        }
+        for q in queries {
+            let search_req = self.http.get("https://lrclib.net/api/search")
+                .header("User-Agent", "YaMusicListenTogether/1.2")
+                .timeout(std::time::Duration::from_secs(4))
+                .query(&[("q", q.as_str())]);
+            if let Ok((st, body)) = self.send_text(search_req) {
+                if st.is_success() {
+                    if let Ok(Value::Array(arr)) = serde_json::from_str::<Value>(&body) {
+                        for item in arr.iter().take(5) {
+                            if let Some(l) = parse_item(item) {
+                                return Some(l);
+                            }
                         }
                     }
                 }

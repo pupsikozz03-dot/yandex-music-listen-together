@@ -155,7 +155,11 @@ pub fn track_changed(track: Option<&Track>) {
         now.set_bg(t.color.map_or(slint::Color::from_rgb_u8(0x1f, 0x1f, 0x1f), |[r, g, b]| slint::Color::from_rgb_u8(r, g, b)));
         now.set_duration_text(time(t.duration_ms as f32 / 1000.0).into());
         now.set_has_lyrics(t.lyrics);
-        now.set_lyrics(ModelRc::default());
+        if t.lyrics {
+            now.set_lyrics(ModelRc::new(VecModel::from(vec![slint::SharedString::from("Загружаем текст…")])));
+        } else {
+            now.set_lyrics(ModelRc::default());
+        }
         now.set_lyric(-1);
         now.set_artist_cards(ModelRc::default());
         now.set_similar(ModelRc::default());

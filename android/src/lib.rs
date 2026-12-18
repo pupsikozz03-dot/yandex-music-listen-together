@@ -726,15 +726,12 @@ fn sync(ui: &App, player: &Player, wave: &Rc<RefCell<Option<wave_gl::Wave>>>, qu
         Repeat::All => 1,
         Repeat::One => 2,
     });
-    let source: std::borrow::Cow<'_, str> = match &s.source {
-        Source::Wave => std::borrow::Cow::Borrowed("Моя волна"),
-        Source::Seed { station, header, title } if station.starts_with("track:") && !title.is_empty() => {
-            std::borrow::Cow::Owned(format!("{header} · {title}"))
-        }
-        Source::Seed { header, .. } => std::borrow::Cow::Borrowed(header.as_str()),
-        Source::List { title, .. } => std::borrow::Cow::Borrowed(title.as_str()),
+    let source = match &s.source {
+        Source::Wave => "Моя волна",
+        Source::Seed { header, .. } => header.as_str(),
+        Source::List { title, .. } => title.as_str(),
     };
-    now.set_source(source.as_ref().into());
+    now.set_source(source.into());
     let pill = match &s.source {
         Source::Wave => "",
         Source::Seed { title, .. } if !title.is_empty() => title.as_str(),
