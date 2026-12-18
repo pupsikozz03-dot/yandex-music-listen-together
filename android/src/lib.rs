@@ -524,6 +524,18 @@ fn bind_player(ui: &App, player: &Player, sleep: &Rc<RefCell<SleepTimer>>) {
     now.on_toggle_shuffle(move || p.send(Cmd::Shuffle(!p.state().shuffle)));
     let (weak, p) = (ui.as_weak(), player.clone());
     now.on_track_wave(move || {
+        let blocked = ROOM.with(|r| {
+            let r = r.borrow();
+            r.status.as_ref().is_some_and(|st| {
+                !matches!(st.phase, RoomPhase::Closed | RoomPhase::Failed)
+                    && !st.host
+                    && st.guest_role != yamusic_core::listening::GuestRole::Dj
+            })
+        });
+        if blocked {
+            toast("В комнате волну запускает ведущий");
+            return;
+        }
         let Some(t) = p.state().track else { return };
         let station = match &t.album_id {
             Some(a) => format!("track:{}:{a}", t.id),

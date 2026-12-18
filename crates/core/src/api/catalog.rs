@@ -379,6 +379,87 @@ impl Api {
         Ok(out)
     }
 
+    /// Текст трека: сначала Яндекс Музыка, при отсутствии подписки Плюс — открытая база LRCLIB.
+    pub fn lyrics_for_track(&self, track: &Track) -> Res<Lyrics> {
+        let paywall = |l: &Lyrics| {
+            let joined = if !l.synced.is_empty() {
+                l.synced.iter().map(|x| x.text.as_str()).collect::<Vec<_>>().join(" ")
+            } else {
+                l.text.join(" ")
+            };
+            joined.contains("Подключите подписку") || joined.contains("подписку на Плюс")
+        };
+        if track.lyrics {
+            if let Ok(l) = self.lyrics(&track.id) {
+                if (!l.synced.is_empty() || !l.text.is_empty()) && !paywall(&l) {
+                    return Ok(l);
+                }
+            }
+        }
+        let artist = track.artist_list.first().map(|a| a.name.as_str()).unwrap_or(track.artists.as_str());
+        if let Some(l) = self.lyrics_lrclib(&track.title, artist, track.duration_ms) {
+            return Ok(l);
+        }
+        if track.lyrics {
+            self.lyrics(&track.id)
+        } else {
+            Ok(Lyrics::default())
+        }
+    }
+
+    fn lyrics_lrclib(&self, title: &str, artist: &str, duration_ms: u64) -> Option<Lyrics> {
+        let clean_title = title.trim();
+        let clean_artist = artist.split(',').next().unwrap_or(artist).trim();
+        if clean_title.is_empty() {
+            return None;
+        }
+        let dur_sec = (duration_ms / 1000).to_string();
+        let parse_item = |v: &Value| -> Option<Lyrics> {
+            let synced_raw = v.get("syncedLyrics").and_then(Value::as_str).unwrap_or("");
+            let plain_raw = v.get("plainLyrics").and_then(Value::as_str).unwrap_or("");
+            let mut out = Lyrics { source: "LRCLIB".into(), ..Default::default() };
+            if !synced_raw.trim().is_empty() {
+                out.synced = parse_lrc(synced_raw);
+            }
+            if out.synced.is_empty() && !plain_raw.trim().is_empty() {
+                out.text = plain_raw.lines().map(|l| l.trim_end().to_string()).collect();
+            }
+            if out.synced.is_empty() && out.text.is_empty() {
+                None
+            } else {
+                Some(out)
+            }
+        };
+        let get_req = self.http.get("https://lrclib.net/api/get")
+            .header("User-Agent", "YaMusicListenTogether/1.2")
+            .query(&[("track_name", clean_title), ("artist_name", clean_artist), ("duration", dur_sec.as_str())]);
+        if let Ok((st, body)) = self.send_text(get_req) {
+            if st.is_success() {
+                if let Ok(v) = serde_json::from_str::<Value>(&body) {
+                    if let Some(l) = parse_item(&v) {
+                        return Some(l);
+                    }
+                }
+            }
+        }
+        let q = if clean_artist.is_empty() { clean_title.to_string() } else { format!("{clean_artist} {clean_title}") };
+        let search_req = self.http.get("https://lrclib.net/api/search")
+            .header("User-Agent", "YaMusicListenTogether/1.2")
+            .query(&[("q", q.as_str())]);
+        if let Ok((st, body)) = self.send_text(search_req) {
+            if st.is_success() {
+                if let Ok(Value::Array(arr)) = serde_json::from_str::<Value>(&body) {
+                    for item in arr.iter().take(5) {
+                        if let Some(l) = parse_item(item) {
+                            return Some(l);
+                        }
+                    }
+                }
+            }
+        }
+        None
+    }
+
     /// Участники записи для окна «О треке».
     pub fn track_credits(&self, id: &str) -> Res<Vec<(String, String)>> {
         Ok(parse_credits(&self.get(&format!("/tracks/{id}/credits"), &[])?))

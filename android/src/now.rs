@@ -181,9 +181,9 @@ pub fn track_changed(track: Option<&Track>) {
         image(s, first.and_then(|a| a.cutout.as_ref()), px(355.0), Pic::Cutout);
 
         if t.lyrics {
-            let (api, id) = (s.api.clone(), t.id.clone());
+            let (api, id, track_clone) = (s.api.clone(), t.id.clone(), t.clone());
             std::thread::spawn(move || {
-                let res = api.lyrics(&id);
+                let res = api.lyrics_for_track(&track_clone);
                 deliver(id, res, "текст песни", |s, ui, l| {
                     let lines: Vec<slint::SharedString> = if l.synced.is_empty() {
                         l.text.iter().map(|x| x.as_str().into()).collect()

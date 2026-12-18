@@ -484,7 +484,7 @@ export component Player inherits Rectangle {
                 height: 56px;
                 border-radius: 14px;
                 clip: true;
-                opacity: wave-ta.pressed ? 0.78 : 1.0;
+                opacity: (Now.room-active && !Now.room-host && !Now.room-dj) ? 0.45 : (wave-ta.pressed ? 0.78 : 1.0);
                 border-width: Now.track-wave-active ? 1.5px : 0px;
                 border-color: Now.track-wave-active ? #ffe100cc : #ffffff00;
                 background: Now.track-wave-active
@@ -895,9 +895,9 @@ export component Player inherits Rectangle {
         }
     }
     Text {
-        x: 56px;
+        x: 96px;
         y: root.header-y + 15px;
-        width: root.width - 160px;
+        width: root.width - 192px;
         text: Now.source;
         color: #ffffffe6;
         font-size: 14px;
@@ -907,9 +907,9 @@ export component Player inherits Rectangle {
     }
     // Название альбома или плейлиста в шапке открывает его.
     TouchArea {
-        x: 56px;
+        x: 96px;
         y: root.header-y;
-        width: root.width - 160px;
+        width: root.width - 192px;
         height: 48px;
         clicked => {
             root.open = false;
