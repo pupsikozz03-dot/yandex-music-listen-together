@@ -504,26 +504,26 @@ export component Player inherits Rectangle {
                         : @radial-gradient(circle, #ffffff40 0%, #ffffff00 70%);
                 }
                 Text {
-                    y: 8px;
+                    y: 7px;
                     width: parent.width;
                     text: Now.track-wave-active ? "Моя волна по треку · запущена" : "Моя волна по треку";
                     color: Now.track-wave-active ? #ffffffe6 : #ffffffb3;
-                    font-size: 13px;
+                    font-size: 12px;
                     font-weight: Now.track-wave-active ? 600 : 500;
                     horizontal-alignment: center;
                     animate color { duration: 180ms; easing: ease-out; }
                 }
                 HorizontalLayout {
                     x: 12px;
-                    y: 24px;
+                    y: 25px;
                     width: parent.width - 24px;
                     height: 24px;
                     alignment: center;
                     spacing: 6px;
                     Image {
-                        y: 3px;
-                        width: 18px;
-                        height: 18px;
+                        y: 4px;
+                        width: 16px;
+                        height: 16px;
                         source: (Now.track-wave-active && Now.playing) ? Now.icons.pause : Now.icons.play-small;
                         colorize: #fff;
                     }
@@ -532,7 +532,7 @@ export component Player inherits Rectangle {
                         color: #fff;
                         font-family: "YS Music Headline";
                         font-weight: 700;
-                        font-size: 18px;
+                        font-size: 17px;
                         overflow: elide;
                         vertical-alignment: center;
                     }
@@ -909,6 +909,8 @@ export component Player inherits Rectangle {
         x: 96px;
         y: root.header-y + 6px;
         width: root.width - 192px;
+        height: 40px;
+        alignment: start;
         spacing: 1px;
         Text {
             text: Now.source;

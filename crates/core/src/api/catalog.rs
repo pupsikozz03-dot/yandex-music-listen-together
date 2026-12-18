@@ -381,6 +381,9 @@ impl Api {
 
     /// Текст трека: сначала Яндекс Музыка, при отсутствии подписки Плюс — открытая база LRCLIB / lyrics.ovh.
     pub fn lyrics_for_track(&self, track: &Track) -> Res<Lyrics> {
+        use std::sync::atomic::{AtomicBool, Ordering};
+        static YANDEX_NO_PLUS: AtomicBool = AtomicBool::new(false);
+
         let paywall = |l: &Lyrics| {
             let joined = if !l.synced.is_empty() {
                 l.synced.iter().map(|x| x.text.as_str()).collect::<Vec<_>>().join(" ")
@@ -391,9 +394,11 @@ impl Api {
             (norm.contains("подключите") || norm.contains("оформите"))
                 && (norm.contains("подписк") || norm.contains("плюс"))
         };
-        if track.lyrics {
+        if track.lyrics && !YANDEX_NO_PLUS.load(Ordering::Relaxed) {
             if let Ok(l) = self.lyrics(&track.id) {
-                if (!l.synced.is_empty() || !l.text.is_empty()) && !paywall(&l) {
+                if paywall(&l) {
+                    YANDEX_NO_PLUS.store(true, Ordering::Relaxed);
+                } else if !l.synced.is_empty() || !l.text.is_empty() {
                     return Ok(l);
                 }
             }
@@ -459,32 +464,34 @@ impl Api {
             return None;
         }
         let dur_sec = (duration_ms / 1000).to_string();
-        let parse_item = |v: &Value| -> Option<Lyrics> {
+        let parse_synced = |v: &Value| -> Option<Lyrics> {
             let synced_raw = v.get("syncedLyrics").and_then(Value::as_str).unwrap_or("");
-            let plain_raw = v.get("plainLyrics").and_then(Value::as_str).unwrap_or("");
-            let mut out = Lyrics { source: "LRCLIB".into(), ..Default::default() };
-            if !synced_raw.trim().is_empty() {
-                out.synced = parse_lrc(synced_raw);
+            if synced_raw.trim().is_empty() {
+                return None;
             }
-            if out.synced.is_empty() && !plain_raw.trim().is_empty() {
-                out.text = plain_raw.lines().map(|l| l.trim_end().to_string()).collect();
-            }
-            if out.synced.is_empty() && out.text.is_empty() {
-                None
-            } else {
-                Some(out)
-            }
+            let synced = parse_lrc(synced_raw);
+            if synced.is_empty() { None } else { Some(Lyrics { synced, source: "LRCLIB".into(), ..Default::default() }) }
         };
+        let parse_plain = |v: &Value| -> Option<Lyrics> {
+            let plain_raw = v.get("plainLyrics").and_then(Value::as_str).unwrap_or("");
+            if plain_raw.trim().is_empty() {
+                return None;
+            }
+            let text: Vec<String> = plain_raw.lines().map(|l| l.trim_end().to_string()).collect();
+            if text.is_empty() { None } else { Some(Lyrics { text, source: "LRCLIB".into(), ..Default::default() }) }
+        };
+        let mut plain_fallback: Option<Lyrics> = None;
         let get_req = self.http.get("https://lrclib.net/api/get")
             .header("User-Agent", "YaMusicListenTogether/1.2")
-            .timeout(std::time::Duration::from_secs(4))
+            .timeout(std::time::Duration::from_secs(3))
             .query(&[("track_name", clean_title), ("artist_name", clean_artist), ("duration", dur_sec.as_str())]);
         if let Ok((st, body)) = self.send_text(get_req) {
             if st.is_success() {
                 if let Ok(v) = serde_json::from_str::<Value>(&body) {
-                    if let Some(l) = parse_item(&v) {
+                    if let Some(l) = parse_synced(&v) {
                         return Some(l);
                     }
+                    plain_fallback = parse_plain(&v);
                 }
             }
         }
@@ -496,21 +503,27 @@ impl Api {
         for q in queries {
             let search_req = self.http.get("https://lrclib.net/api/search")
                 .header("User-Agent", "YaMusicListenTogether/1.2")
-                .timeout(std::time::Duration::from_secs(4))
+                .timeout(std::time::Duration::from_secs(3))
                 .query(&[("q", q.as_str())]);
             if let Ok((st, body)) = self.send_text(search_req) {
                 if st.is_success() {
                     if let Ok(Value::Array(arr)) = serde_json::from_str::<Value>(&body) {
-                        for item in arr.iter().take(5) {
-                            if let Some(l) = parse_item(item) {
+                        for item in arr.iter().take(10) {
+                            if let Some(l) = parse_synced(item) {
                                 return Some(l);
                             }
+                            if plain_fallback.is_none() {
+                                plain_fallback = parse_plain(item);
+                            }
+                        }
+                        if plain_fallback.is_some() {
+                            return plain_fallback;
                         }
                     }
                 }
             }
         }
-        None
+        plain_fallback
     }
 
     /// Участники записи для окна «О треке».
