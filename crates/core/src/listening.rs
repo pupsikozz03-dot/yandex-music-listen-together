@@ -1000,6 +1000,9 @@ impl Session {
             self.latest = Some((snap.clone(), received_at, latency));
             return;
         }
+        if self.last_message == "Загружаем трек из комнаты…" {
+            self.report(Phase::Connected, "Подключено к комнате.");
+        }
         let resuming = snap.playing && !cur.playing;
         let seek_lead = if cfg!(target_os = "android") { 0.14 } else { 0.04 };
         if self.initial_seek {

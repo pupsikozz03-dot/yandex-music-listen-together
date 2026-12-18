@@ -142,7 +142,7 @@ fn room_open_role(ui: &App, player: &Player, role: RoomRole, code: Option<String
     now.set_room_guests(ModelRc::new(VecModel::default()));
 }
 
-fn room_control(c: RoomControl) -> bool {
+pub(crate) fn room_control(c: RoomControl) -> bool {
     let (allowed, room_present) = ROOM.with(|r| {
         let r = r.borrow();
         let (Some(room), Some(status)) = (&r.room, &r.status) else {

@@ -165,13 +165,37 @@ fn hide() {
 }
 
 extern "system" fn on_action(_env: JNIEnv, _class: JClass, code: jint) {
-    let Some(p) = PLAYER.get() else { return };
+    let Some(p) = PLAYER.get().cloned() else { return };
     let s = p.state();
     match code {
-        0 if !s.playing => p.send(Cmd::PlayPause),
-        1 if s.playing => p.send(Cmd::PlayPause),
-        2 => p.send(Cmd::Next),
-        3 => p.send(Cmd::Prev),
+        0 if !s.playing => {
+            let _ = slint::invoke_from_event_loop(move || {
+                if !crate::room_control(yamusic_core::listening::Control::Toggle) {
+                    p.send(Cmd::PlayPause);
+                }
+            });
+        }
+        1 if s.playing => {
+            let _ = slint::invoke_from_event_loop(move || {
+                if !crate::room_control(yamusic_core::listening::Control::Toggle) {
+                    p.send(Cmd::PlayPause);
+                }
+            });
+        }
+        2 => {
+            let _ = slint::invoke_from_event_loop(move || {
+                if !crate::room_control(yamusic_core::listening::Control::Next) {
+                    p.send(Cmd::Next);
+                }
+            });
+        }
+        3 => {
+            let _ = slint::invoke_from_event_loop(move || {
+                if !crate::room_control(yamusic_core::listening::Control::Previous) {
+                    p.send(Cmd::Prev);
+                }
+            });
+        }
         4 => {
             if let Some(t) = s.track {
                 p.send(Cmd::LikeTrack(t, None));
@@ -183,7 +207,12 @@ extern "system" fn on_action(_env: JNIEnv, _class: JClass, code: jint) {
 }
 
 extern "system" fn on_seek(_env: JNIEnv, _class: JClass, ms: jlong) {
-    if let Some(p) = PLAYER.get() {
-        p.send(Cmd::Seek(ms as f32 / 1000.0));
+    if let Some(p) = PLAYER.get().cloned() {
+        let pos = ms as f32 / 1000.0;
+        let _ = slint::invoke_from_event_loop(move || {
+            if !crate::room_control(yamusic_core::listening::Control::Seek(pos)) {
+                p.send(Cmd::Seek(pos));
+            }
+        });
     }
 }

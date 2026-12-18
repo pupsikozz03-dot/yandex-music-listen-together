@@ -58,14 +58,19 @@ fn worker(http: Client, queue: Queue, on_done: OnDone) {
             (key, px)
         };
         let src = key.rsplit_once('#').map_or(key.as_str(), |(u, _)| u);
-        let img = http
-            .get(src)
-            .send()
-            .and_then(|r| r.error_for_status())
-            .and_then(|r| r.bytes())
-            .map_err(|e| log(format!("обложка {key}: {}", crate::config::chain(&e))))
-            .ok()
-            .and_then(|b| decode(&b, px));
+        let fetch = || {
+            http.get(src)
+                .send()
+                .and_then(|r| r.error_for_status())
+                .and_then(|r| r.bytes())
+                .map_err(|e| log(format!("обложка {key}: {}", crate::config::chain(&e))))
+                .ok()
+                .and_then(|b| decode(&b, px))
+        };
+        let img = fetch().or_else(|| {
+            std::thread::sleep(std::time::Duration::from_millis(400));
+            fetch()
+        });
         on_done(key, img);
     }
 }
