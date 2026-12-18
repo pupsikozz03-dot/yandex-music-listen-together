@@ -479,10 +479,10 @@ impl Flickable {
 }
 
 /// The distance required before it starts flicking if there is another item intercepting the mouse.
-#[cfg(not(target_os = "ios"))]
+#[cfg(not(any(target_os = "ios", target_os = "android")))]
 pub(super) const DISTANCE_THRESHOLD: LogicalLength = LogicalLength::new(8 as _);
-#[cfg(target_os = "ios")]
-pub(super) const DISTANCE_THRESHOLD: LogicalLength = LogicalLength::new(5 as _);
+#[cfg(any(target_os = "ios", target_os = "android"))]
+pub(super) const DISTANCE_THRESHOLD: LogicalLength = LogicalLength::new(4 as _);
 /// Time required before we stop caring about child event if the mouse hasn't been moved
 pub(super) const DURATION_THRESHOLD: Duration = Duration::from_millis(500);
 /// The delay to which press are forwarded to the inner item
@@ -1277,7 +1277,35 @@ impl FlickableData {
                     InputEventFilterResult::DelayForwarding(FORWARD_DELAY.as_millis() as _)
                 }
             }
-            MouseEvent::Exit | MouseEvent::Released { button: PointerEventButton::Left, .. } => {
+            MouseEvent::Released { position, button: PointerEventButton::Left, event_time, .. } => {
+                if inner.capture_events.is_none()
+                    && let Some((_, pressed_position)) = inner.pressed_mouse_state
+                    && self.should_capture_mouse_direction(*position - pressed_position, flick, flick_rc)
+                {
+                    let mut delta = *position - pressed_position;
+                    inner.track_move(
+                        event_time.unwrap_or_else(crate::animations::current_tick),
+                        *position,
+                        &TouchHistory::default(),
+                    );
+                    delta.x = FlickableDataInner::subtract_distance_threshold(delta.x);
+                    delta.y = FlickableDataInner::subtract_distance_threshold(delta.y);
+                    let content_x = (Flickable::FIELD_OFFSETS.content_x()).apply_pin(flick);
+                    let content_y = (Flickable::FIELD_OFFSETS.content_y()).apply_pin(flick);
+                    let flicked = inner.scroll_move(flick, flick_rc, *position, delta, &content_x, &content_y);
+                    inner.pending_flicked |= flicked;
+                    inner.capture_events = Some(CaptureEvents::MouseMove);
+                    return InputEventFilterResult::Intercept;
+                }
+                inner.pressed_mouse_state = None;
+                if inner.capture_events.is_some() {
+                    InputEventFilterResult::Intercept
+                } else {
+                    inner.move_within_limits_if_outside(flick, flick_rc);
+                    InputEventFilterResult::ForwardEvent
+                }
+            }
+            MouseEvent::Exit => {
                 inner.pressed_mouse_state = None;
                 if inner.capture_events.is_some() {
                     InputEventFilterResult::Intercept

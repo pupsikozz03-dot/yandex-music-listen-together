@@ -539,14 +539,22 @@ impl Ctx {
     fn room_action(self: &Rc<Self>, id: &str) {
         match id {
             "leave" => {
-                if let Some(r) = self.st.borrow_mut().room.room.take() {
-                    r.close();
+                {
+                    let mut st = self.st.borrow_mut();
+                    if let Some(r) = st.room.room.take() {
+                        r.close();
+                    }
+                    st.room.status = None;
                 }
                 let ui = self.ui();
                 let app = ui.global::<App>();
                 app.set_room_active(false);
                 app.set_room_open(false);
                 app.set_room_status("".into());
+                app.set_room_can_switch(true);
+                app.set_room_can_seek(true);
+                app.set_room_can_pause(true);
+                app.set_room_dj(false);
             }
             "copy" => {
                 let code = self.ui().global::<App>().get_room_code();
@@ -599,7 +607,7 @@ impl Ctx {
         let (allowed, room_present) = {
             let s = self.st.borrow();
             let (Some(room), Some(status)) = (&s.room.room, &s.room.status) else { return false };
-            if status.phase == yamusic_core::listening::Phase::Closed {
+            if matches!(status.phase, yamusic_core::listening::Phase::Closed | yamusic_core::listening::Phase::Failed) {
                 return false;
             }
             if status.host {

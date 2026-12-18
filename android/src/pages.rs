@@ -730,7 +730,11 @@ fn menu_action(n: i32) {
     let Some((t, player, api)) = with(|s| s.menu_track.clone().map(|t| (t, s.player.clone(), s.api.clone()))).flatten() else { return };
     match n {
         0 => {
-            player.send(Cmd::Wave(Source::Seed { station: format!("track:{}", t.id), header: "Моя волна по треку".into(), title: t.title.clone() }));
+            let station = match &t.album_id {
+                Some(a) => format!("track:{}:{a}", t.id),
+                None => format!("track:{}", t.id),
+            };
+            player.send(Cmd::Wave(Source::Seed { station, header: "Моя волна по треку".into(), title: t.title.clone() }));
             player.send(Cmd::Resume);
         }
         1 => {

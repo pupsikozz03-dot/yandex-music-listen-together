@@ -15,9 +15,14 @@ impl Engine {
         self.end_current(Some("skip"), true, "other_track");
         self.clear_queue();
         self.q.list = None;
+        self.wave.batch_gen += 1;
+        self.wave.fetching = false;
+        self.wave.session.clear();
         self.set_source(src);
         self.feedback("radioStarted", None, None);
         if fetch {
+            self.sh().loading = true;
+            self.sync();
             self.fetch_batch_with(true);
         }
     }

@@ -2,7 +2,7 @@
 
 Как собрать RS, проверить правку и оформить pull request. Помогать можно и без кода: подробный отчёт
 об ошибке или скриншоты «оригинал и RS» при одинаковом размере окна — через
-[issues](https://github.com/SpolzerMod/yamusic-rs/issues/new/choose).
+[issues](https://github.com/pupsikozz03-dot/yandex-music-listen-together/issues/new/choose).
 
 ## Главное правило
 
@@ -16,7 +16,7 @@ RS — копия официального приложения, только л
   берёт их у установленного оригинала или с music.yandex.ru.
 
 Новую возможность, которой нет в оригинале, или крупную переделку сначала обсудите
-в [идеях](https://github.com/SpolzerMod/yamusic-rs/discussions/categories/ideas) или в issue. Так правка не упрётся
+в [идеях](https://github.com/pupsikozz03-dot/yandex-music-listen-together/discussions/categories/ideas) или в issue. Так правка не упрётся
 в «спасибо, но нет» после недели работы.
 
 ## Подготовка
@@ -25,7 +25,7 @@ RS — копия официального приложения, только л
 
 ```bash
 rustup update stable
-git clone https://github.com/SpolzerMod/yamusic-rs
+git clone https://github.com/pupsikozz03-dot/yandex-music-listen-together
 cd yamusic-rs
 ```
 

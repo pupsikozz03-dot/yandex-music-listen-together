@@ -476,7 +476,7 @@ export component Player inherits Rectangle {
                 }
             }
 
-            // «Моя волна по треку»: серая плашка с волной.
+            // «Моя волна по треку»: серая плашка с волной и анимацией запуска.
             Rectangle {
                 x: root.side;
                 y: root.base + 326.3px;
@@ -484,23 +484,35 @@ export component Player inherits Rectangle {
                 height: 56px;
                 border-radius: 14px;
                 clip: true;
-                background: @linear-gradient(170deg, #ffffff40 0%, #ffffff1f 45%, #ffffff47 100%);
+                opacity: wave-ta.pressed ? 0.78 : 1.0;
+                border-width: Now.track-wave-active ? 1.5px : 0px;
+                border-color: Now.track-wave-active ? #ffe100cc : #ffffff00;
+                background: Now.track-wave-active
+                    ? @linear-gradient(170deg, #ffe10044 0%, #ffe10022 50%, #ffffff38 100%)
+                    : @linear-gradient(170deg, #ffffff40 0%, #ffffff1f 45%, #ffffff47 100%);
+                animate opacity, border-color, background {
+                    duration: 180ms;
+                    easing: ease-out;
+                }
                 Rectangle {
-                    x: parent.width * 0.55;
+                    x: Now.track-wave-active ? parent.width * 0.2 : parent.width * 0.55;
                     y: 22px;
                     width: parent.width * 0.6;
                     height: 60px;
                     border-radius: 30px;
-                    background: @radial-gradient(circle, #ffffff40 0%, #ffffff00 70%);
+                    background: Now.track-wave-active
+                        ? @radial-gradient(circle, #ffe10055 0%, #ffe10000 70%)
+                        : @radial-gradient(circle, #ffffff40 0%, #ffffff00 70%);
                 }
                 Text {
                     y: 8px;
                     width: parent.width;
-                    text: "Моя волна по треку";
-                    color: #ffffffb3;
+                    text: Now.track-wave-active ? "Волна по треку запущена" : "Моя волна по треку";
+                    color: Now.track-wave-active ? #ffe100 : #ffffffb3;
                     font-size: 13px;
-                    font-weight: 500;
+                    font-weight: Now.track-wave-active ? 700 : 500;
                     horizontal-alignment: center;
+                    animate color { duration: 180ms; easing: ease-out; }
                 }
                 HorizontalLayout {
                     y: 24px;
@@ -512,7 +524,8 @@ export component Player inherits Rectangle {
                         width: 18px;
                         height: 18px;
                         source: Now.icons.play-small;
-                        colorize: #fff;
+                        colorize: Now.track-wave-active ? #ffe100 : #fff;
+                        animate colorize { duration: 180ms; easing: ease-out; }
                     }
                     Text {
                         text: Now.title;
@@ -524,7 +537,7 @@ export component Player inherits Rectangle {
                         vertical-alignment: center;
                     }
                 }
-                TouchArea {
+                wave-ta := TouchArea {
                     clicked => { Now.track-wave(); }
                 }
             }

@@ -148,7 +148,7 @@ fn room_control(c: RoomControl) -> bool {
         let (Some(room), Some(status)) = (&r.room, &r.status) else {
             return (false, false);
         };
-        if status.phase == RoomPhase::Closed || status.host {
+        if matches!(status.phase, RoomPhase::Closed | RoomPhase::Failed) || status.host {
             return (false, false);
         }
         let dj = status.guest_role == RoomGuestRole::Dj;
@@ -448,14 +448,20 @@ fn bind_player(ui: &App, player: &Player, sleep: &Rc<RefCell<SleepTimer>>) {
             match id.as_str() {
                 "leave" => {
                     ROOM.with(|r| {
-                        if let Some(room) = r.borrow_mut().room.take() {
+                        let mut r = r.borrow_mut();
+                        if let Some(room) = r.room.take() {
                             room.close();
                         }
+                        r.status = None;
                     });
                     let now = ui.global::<Now>();
                     now.set_room_active(false);
                     now.set_room_open(false);
                     now.set_room_status("".into());
+                    now.set_room_can_switch(true);
+                    now.set_room_can_seek(true);
+                    now.set_room_can_pause(true);
+                    now.set_room_dj(false);
                 }
                 "share" => {
                     let code = ui.global::<Now>().get_room_code().to_string();
@@ -516,10 +522,18 @@ fn bind_player(ui: &App, player: &Player, sleep: &Rc<RefCell<SleepTimer>>) {
     });
     let p = player.clone();
     now.on_toggle_shuffle(move || p.send(Cmd::Shuffle(!p.state().shuffle)));
-    let p = player.clone();
+    let (weak, p) = (ui.as_weak(), player.clone());
     now.on_track_wave(move || {
         let Some(t) = p.state().track else { return };
-        p.send(Cmd::Wave(Source::Seed { station: format!("track:{}", t.id), header: "Моя волна по треку".into(), title: t.title }));
+        let station = match &t.album_id {
+            Some(a) => format!("track:{}:{a}", t.id),
+            None => format!("track:{}", t.id),
+        };
+        if let Some(ui) = weak.upgrade() {
+            ui.global::<Now>().set_track_wave_active(true);
+        }
+        toast("Запускаем волну по треку…");
+        p.send(Cmd::Wave(Source::Seed { station, header: "Моя волна по треку".into(), title: t.title }));
         p.send(Cmd::Resume);
     });
     let p = player.clone();
@@ -672,6 +686,10 @@ fn sync(ui: &App, player: &Player, wave: &Rc<RefCell<Option<wave_gl::Wave>>>, qu
     now.set_track_id(s.track.as_ref().map(|t| t.id.as_str()).unwrap_or("").into());
     now.set_playing(s.playing);
     now.set_loading(s.loading);
+    let track_wave = matches!(&s.source, Source::Seed { station, .. } if station.starts_with("track:"));
+    if now.get_track_wave_active() != track_wave {
+        now.set_track_wave_active(track_wave);
+    }
     if s.playing {
         ui.set_started(true);
     }

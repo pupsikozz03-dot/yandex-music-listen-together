@@ -68,10 +68,11 @@ impl<const N: usize> VelocityEstimator for GeneralVelocityTracker<N> {
                 direction.y = e.1.y;
             }
 
-            let sample_time = -(age.as_secs_f32() * 1000.);
-            if time.last() == Some(&sample_time) {
-                previous = Some(e);
-                continue;
+            let mut sample_time = -(age.as_secs_f32() * 1000.);
+            if let Some(&last) = time.last()
+                && sample_time >= last
+            {
+                sample_time = last - 1.0;
             }
             time.push(sample_time);
             x.push(position.x);

@@ -924,7 +924,10 @@ impl Session {
         }
         let _ = self.send(Value::Object(obj), self.host_uid.clone());
         if matches!(c, Control::Play | Control::Pause | Control::Toggle | Control::Seek(_)) {
-            self.control_grace_until = Instant::now() + Duration::from_millis(900);
+            self.control_grace_until = Instant::now() + Duration::from_millis(450);
+            if matches!(c, Control::Play | Control::Toggle) {
+                self.verify_sync_at = Some(Instant::now() + Duration::from_millis(600));
+            }
             self.run_control(c, position);
         }
     }
@@ -940,9 +943,9 @@ impl Session {
     }
 
     fn target_position(snap: &Snapshot, received_at: Instant, latency: f32) -> f32 {
-        let output_offset = if cfg!(target_os = "android") { 0.14 } else { 0.0 };
-        let elapsed = received_at.elapsed().as_secs_f32() + latency.max(0.0) + output_offset;
-        snap.position + if snap.playing { elapsed.max(0.0) * snap.speed } else { 0.0 }
+        let output_offset = if cfg!(target_os = "android") { 0.18 } else { 0.03 };
+        let elapsed = received_at.elapsed().as_secs_f32() + latency.max(0.0);
+        snap.position + if snap.playing { (elapsed.max(0.0) + output_offset) * snap.speed } else { 0.0 }
     }
 
     fn apply_snapshot(&mut self, snap: &Snapshot, received_at: Instant, latency: f32) {
@@ -998,26 +1001,36 @@ impl Session {
             return;
         }
         let resuming = snap.playing && !cur.playing;
+        let seek_lead = if cfg!(target_os = "android") { 0.14 } else { 0.04 };
         if self.initial_seek {
             self.initial_seek = false;
             self.drift_hits = 0;
-            if (cur_pos - target).abs() > 0.18 {
-                let _ = self.player.seek(target.min(86400.0));
+            if (cur_pos - target).abs() > 0.14 {
+                let dest = target + if snap.playing { seek_lead } else { 0.0 };
+                let _ = self.player.seek(dest.min(86400.0));
                 self.last_auto_seek = Instant::now();
             }
             if snap.playing {
-                self.verify_sync_at = Some(Instant::now() + Duration::from_millis(650));
+                self.verify_sync_at = Some(Instant::now() + Duration::from_millis(500));
             }
         } else if resuming {
             self.drift_hits = 0;
-            if (cur_pos - target).abs() > 0.10 {
-                let _ = self.player.seek(target.min(86400.0));
+            if (cur_pos - target).abs() > 0.06 {
+                let _ = self.player.seek((target + seek_lead).min(86400.0));
                 self.last_auto_seek = Instant::now();
             }
-            self.verify_sync_at = Some(Instant::now() + Duration::from_millis(650));
+            self.verify_sync_at = Some(Instant::now() + Duration::from_millis(500));
         } else if !snap.playing {
             self.drift_hits = 0;
             self.verify_sync_at = None;
+            if cur.playing {
+                self.player.send(Cmd::Pause);
+                self.play_sync_until = Instant::now() + Duration::from_millis(250);
+            }
+            if (cur_pos - target).abs() > 0.08 {
+                let _ = self.player.seek(target.min(86400.0));
+                self.last_auto_seek = Instant::now();
+            }
         } else if (cur_pos - target).abs() > 0.65 {
             if self.last_auto_seek.elapsed() >= Duration::from_millis(6000) {
                 self.drift_hits = self.drift_hits.saturating_add(1);
@@ -1460,8 +1473,9 @@ impl Session {
         }
         let target = Self::target_position(&remote.state, remote.received_at, remote.latency);
         let cur_pos = live_position(&cur);
-        if (cur_pos - target).abs() > 0.22 && self.last_auto_seek.elapsed() >= Duration::from_millis(500) {
-            let _ = self.player.seek(target.min(86400.0));
+        let seek_lead = if cfg!(target_os = "android") { 0.10 } else { 0.03 };
+        if (cur_pos - target).abs() > 0.08 && self.last_auto_seek.elapsed() >= Duration::from_millis(450) {
+            let _ = self.player.seek((target + seek_lead).min(86400.0));
             self.last_auto_seek = Instant::now();
         }
     }

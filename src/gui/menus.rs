@@ -527,7 +527,11 @@ impl Ctx {
             "like" | "unlike" => self.like(t),
             "trailer" => self.play_trailer(format!("tracks/{}", t.id)),
             "vibe" => {
-                self.player.send(Cmd::Wave(Source::Seed { station: format!("track:{}", t.id), header: "Моя волна по треку".into(), title: t.title.clone() }));
+                let station = match &t.album_id {
+                    Some(a) => format!("track:{}:{a}", t.id),
+                    None => format!("track:{}", t.id),
+                };
+                self.player.send(Cmd::Wave(Source::Seed { station, header: "Моя волна по треку".into(), title: t.title.clone() }));
                 self.start();
             }
             "download" => self.download_track(t),
