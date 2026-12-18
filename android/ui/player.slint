@@ -528,7 +528,7 @@ export component Player inherits Rectangle {
                         animate colorize { duration: 180ms; easing: ease-out; }
                     }
                     Text {
-                        text: Now.title;
+                        text: (Now.track-wave-active && Now.track-wave-title != "") ? Now.track-wave-title : Now.title;
                         color: #fff;
                         font-family: "YS Music Headline";
                         font-weight: 700;

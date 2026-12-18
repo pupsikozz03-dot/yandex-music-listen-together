@@ -542,7 +542,9 @@ fn bind_player(ui: &App, player: &Player, sleep: &Rc<RefCell<SleepTimer>>) {
             None => format!("track:{}", t.id),
         };
         if let Some(ui) = weak.upgrade() {
-            ui.global::<Now>().set_track_wave_active(true);
+            let now = ui.global::<Now>();
+            now.set_track_wave_active(true);
+            now.set_track_wave_title(t.title.clone().into());
         }
         toast("Запускаем волну по треку…");
         p.send(Cmd::Wave(Source::Seed { station, header: "Моя волна по треку".into(), title: t.title }));
@@ -698,9 +700,15 @@ fn sync(ui: &App, player: &Player, wave: &Rc<RefCell<Option<wave_gl::Wave>>>, qu
     now.set_track_id(s.track.as_ref().map(|t| t.id.as_str()).unwrap_or("").into());
     now.set_playing(s.playing);
     now.set_loading(s.loading);
-    let track_wave = matches!(&s.source, Source::Seed { station, .. } if station.starts_with("track:"));
+    let (track_wave, wave_title) = match &s.source {
+        Source::Seed { station, title, .. } if station.starts_with("track:") => (true, title.as_str()),
+        _ => (false, ""),
+    };
     if now.get_track_wave_active() != track_wave {
         now.set_track_wave_active(track_wave);
+    }
+    if now.get_track_wave_title().as_str() != wave_title {
+        now.set_track_wave_title(wave_title.into());
     }
     if s.playing {
         ui.set_started(true);
@@ -718,12 +726,15 @@ fn sync(ui: &App, player: &Player, wave: &Rc<RefCell<Option<wave_gl::Wave>>>, qu
         Repeat::All => 1,
         Repeat::One => 2,
     });
-    let source = match &s.source {
-        Source::Wave => "Моя волна",
-        Source::Seed { header, .. } => header.as_str(),
-        Source::List { title, .. } => title.as_str(),
+    let source: std::borrow::Cow<'_, str> = match &s.source {
+        Source::Wave => std::borrow::Cow::Borrowed("Моя волна"),
+        Source::Seed { station, header, title } if station.starts_with("track:") && !title.is_empty() => {
+            std::borrow::Cow::Owned(format!("{header} · {title}"))
+        }
+        Source::Seed { header, .. } => std::borrow::Cow::Borrowed(header.as_str()),
+        Source::List { title, .. } => std::borrow::Cow::Borrowed(title.as_str()),
     };
-    now.set_source(source.into());
+    now.set_source(source.as_ref().into());
     let pill = match &s.source {
         Source::Wave => "",
         Source::Seed { title, .. } if !title.is_empty() => title.as_str(),

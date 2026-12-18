@@ -379,7 +379,7 @@ impl Api {
         Ok(out)
     }
 
-    /// Текст трека: сначала Яндекс Музыка, при отсутствии подписки Плюс — открытая база LRCLIB.
+    /// Текст трека: сначала Яндекс Музыка, при отсутствии подписки Плюс — открытая база LRCLIB / lyrics.ovh.
     pub fn lyrics_for_track(&self, track: &Track) -> Res<Lyrics> {
         let paywall = |l: &Lyrics| {
             let joined = if !l.synced.is_empty() {
@@ -387,7 +387,9 @@ impl Api {
             } else {
                 l.text.join(" ")
             };
-            joined.contains("Подключите подписку") || joined.contains("подписку на Плюс")
+            let norm = joined.replace('\u{00a0}', " ").to_lowercase();
+            (norm.contains("подключите") || norm.contains("оформите"))
+                && (norm.contains("подписк") || norm.contains("плюс"))
         };
         if track.lyrics {
             if let Ok(l) = self.lyrics(&track.id) {
@@ -400,11 +402,34 @@ impl Api {
         if let Some(l) = self.lyrics_lrclib(&track.title, artist, track.duration_ms) {
             return Ok(l);
         }
-        if track.lyrics {
-            self.lyrics(&track.id)
-        } else {
-            Ok(Lyrics::default())
+        if let Some(l) = self.lyrics_ovh(&track.title, artist) {
+            return Ok(l);
         }
+        Ok(Lyrics { text: vec!["Текст для этого трека пока не найден".into()], ..Default::default() })
+    }
+
+    fn lyrics_ovh(&self, title: &str, artist: &str) -> Option<Lyrics> {
+        let clean_title = title.trim();
+        let clean_artist = artist.split(',').next().unwrap_or(artist).trim();
+        if clean_title.is_empty() || clean_artist.is_empty() {
+            return None;
+        }
+        let url = format!("https://api.lyrics.ovh/v1/{clean_artist}/{clean_title}");
+        let req = self.http.get(&url).header("User-Agent", "YaMusicListenTogether/1.2");
+        let (st, body) = self.send_text(req).ok()?;
+        if !st.is_success() {
+            return None;
+        }
+        let v: Value = serde_json::from_str(&body).ok()?;
+        let raw = v.get("lyrics").and_then(Value::as_str)?.trim();
+        if raw.is_empty() {
+            return None;
+        }
+        let lines: Vec<String> = raw.lines().map(|l| l.trim_end().to_string()).collect();
+        if lines.is_empty() {
+            return None;
+        }
+        Some(Lyrics { text: lines, source: "lyrics.ovh".into(), ..Default::default() })
     }
 
     fn lyrics_lrclib(&self, title: &str, artist: &str, duration_ms: u64) -> Option<Lyrics> {
