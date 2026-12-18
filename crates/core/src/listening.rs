@@ -22,10 +22,10 @@ const PASS: &str = "demo1234";
 const SALT: &str = "yandex-music-mod:room:v4";
 const ALPHABET: &[u8] = b"0123456789ABCDEFGHJKMNPQRSTVWXYZ";
 const MAX_MESSAGE: usize = 768;
-const TIMEOUT: Duration = Duration::from_secs(16);
+const TIMEOUT: Duration = Duration::from_secs(60);
 const DEFAULT_LIMIT: usize = 8;
 const MAX_LIMIT: usize = 32;
-const KEEPALIVE: Duration = Duration::from_secs(20);
+const KEEPALIVE: Duration = Duration::from_secs(10);
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Role {
