@@ -740,8 +740,7 @@ fn sync(ui: &App, player: &Player, wave: &Rc<RefCell<Option<wave_gl::Wave>>>, qu
     now.set_source(source.into());
     let pill = match &s.source {
         Source::Wave => "",
-        Source::Seed { title, .. } if !title.is_empty() => title.as_str(),
-        Source::Seed { header, .. } => header.as_str(),
+        Source::Seed { title, .. } => title.as_str(),
         Source::List { title, .. } => title.as_str(),
     };
     now.set_pill(pill.into());

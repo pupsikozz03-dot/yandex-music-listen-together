@@ -36,11 +36,56 @@ component LyricsLines inherits Flickable {
     in property <bool> show-past: true;
     in property <bool> scrollable: false;
     property <length> target;
+    property <bool> manual-scroll: false;
+    property <bool> scrolling: false;
+    property <length> scroll-start;
+    property <length> scroll-dest;
+    property <float> scroll-t;
     interactive: root.scrollable;
     content-width: self.width;
     content-height: max(self.height, root.anchor + lines.preferred-height + 48px);
+    flicked => {
+        root.scrolling = false;
+        root.manual-scroll = true;
+    }
+    Timer {
+        interval: 16ms;
+        running: root.scrollable && root.scrolling;
+        triggered => {
+            root.scroll-t = min(1.0, root.scroll-t + 0.036);
+            root.content-y = root.scroll-start + (root.scroll-dest - root.scroll-start) * (root.scroll-t * root.scroll-t * (3.0 - 2.0 * root.scroll-t));
+            if root.scroll-t >= 1.0 {
+                root.scrolling = false;
+            }
+        }
+    }
+    if Now.lyric-intro == "• • •": Rectangle {
+        y: root.anchor;
+        width: root.width;
+        height: 36px;
+        for dot in [0, 1, 2]: Rectangle {
+            property <angle> phase: (animation-tick() / 1s) * 260deg - dot * 75deg;
+            x: (parent.width - 54px) / 2 + dot * 22px;
+            y: 13px - 4px * cos(phase);
+            width: 10px;
+            height: 10px;
+            border-radius: 5px;
+            background: #ffffff;
+            opacity: 0.28 + 0.65 * (0.5 + 0.5 * sin(phase));
+        }
+    }
+    if Now.lyric-intro != "" && Now.lyric-intro != "• • •": Text {
+        y: root.anchor - 2px;
+        width: root.width;
+        text: Now.lyric-intro;
+        horizontal-alignment: center;
+        font-family: "YS Music Headline";
+        font-weight: 800;
+        font-size: root.font-size * 1.25;
+        color: #fff;
+    }
     lines := VerticalLayout {
-        y: root.scrollable ? root.anchor : (root.anchor - root.target);
+        y: (root.scrollable ? root.anchor : (root.anchor - root.target)) + (Now.lyric-intro != "" ? 46px : 0px);
         animate y {
             duration: 450ms;
             easing: ease-in-out;
@@ -49,14 +94,6 @@ component LyricsLines inherits Flickable {
         height: self.preferred-height;
         alignment: start;
         spacing: root.gap;
-        if Now.lyric-intro != "": Text {
-            text: Now.lyric-intro;
-            horizontal-alignment: center;
-            font-family: "YS Music Headline";
-            font-weight: 800;
-            font-size: root.font-size * 1.25;
-            color: #fff;
-        }
         for line[i] in Now.lyrics: Text {
             property <bool> active: i == Now.lyric;
             text: line;
@@ -71,15 +108,20 @@ component LyricsLines inherits Flickable {
                 if self.active {
                     root.target = self.y;
                     if root.scrollable {
-                        root.content-y = -self.y;
+                        root.scrolling = false;
+                        root.manual-scroll = false;
+                        root.content-y = max(-(root.content-height - root.height), -self.y);
                     }
                 }
             }
             changed active => {
                 if self.active {
                     root.target = self.y;
-                    if root.scrollable {
-                        root.content-y = max(-(root.content-height - root.height), -self.y);
+                    if root.scrollable && !root.manual-scroll {
+                        root.scroll-start = root.content-y;
+                        root.scroll-dest = max(-(root.content-height - root.height), -self.y);
+                        root.scroll-t = 0.0;
+                        root.scrolling = true;
                     }
                 }
             }
@@ -89,6 +131,8 @@ component LyricsLines inherits Flickable {
         if Now.lyric < 0 {
             root.target = 0px;
             if root.scrollable {
+                root.scrolling = false;
+                root.manual-scroll = false;
                 root.content-y = 0px;
             }
         }
@@ -920,7 +964,7 @@ export component Player inherits Rectangle {
             }
         }
     }
-    if Now.pill == "": Text {
+    if Now.pill == "" || Now.pill == Now.source: Text {
         x: 96px;
         y: root.header-y + 15px;
         width: root.width - 192px;
@@ -931,7 +975,7 @@ export component Player inherits Rectangle {
         horizontal-alignment: center;
         overflow: elide;
     }
-    if Now.pill != "": VerticalLayout {
+    if Now.pill != "" && Now.pill != Now.source: VerticalLayout {
         x: 96px;
         y: root.header-y + 6px;
         width: root.width - 192px;

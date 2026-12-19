@@ -734,6 +734,9 @@ fn menu_action(n: i32) {
                 Some(a) => format!("track:{}:{a}", t.id),
                 None => format!("track:{}", t.id),
             };
+            with(|s| if let Some(ui) = s.ui.upgrade() {
+                ui.global::<crate::Now>().set_track_wave_title(t.title.clone().into());
+            });
             player.send(Cmd::Wave(Source::Seed { station, header: "Моя волна по треку".into(), title: t.title.clone() }));
             player.send(Cmd::Resume);
         }
