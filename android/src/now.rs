@@ -155,6 +155,8 @@ pub fn track_changed(track: Option<&Track>) {
         now.set_bg(t.color.map_or(slint::Color::from_rgb_u8(0x1f, 0x1f, 0x1f), |[r, g, b]| slint::Color::from_rgb_u8(r, g, b)));
         now.set_duration_text(time(t.duration_ms as f32 / 1000.0).into());
         now.set_has_lyrics(t.lyrics);
+        now.set_has_synced_lyrics(false);
+        now.set_lyric_intro("".into());
         if t.lyrics {
             now.set_lyrics(ModelRc::new(VecModel::from(vec![slint::SharedString::from("Загружаем текст…")])));
         } else {
@@ -197,6 +199,7 @@ pub fn track_changed(track: Option<&Track>) {
                     s.synced = l.synced;
                     let now = ui.global::<Now>();
                     now.set_has_lyrics(!lines.is_empty());
+                    now.set_has_synced_lyrics(!s.synced.is_empty());
                     now.set_lyrics(ModelRc::new(VecModel::from(lines)));
                 });
             });
@@ -221,7 +224,30 @@ pub fn track_changed(track: Option<&Track>) {
 
 /// Номер строки, которая поётся на секунде `pos`; -1 — текст без времени.
 pub fn lyric_at(pos: f32) -> i32 {
-    with(|s| s.synced.iter().rposition(|l| l.from <= pos + 0.2).map_or(if s.synced.is_empty() { -1 } else { 0 }, |i| i as i32)).unwrap_or(-1)
+    lyric_state(pos).0
+}
+
+pub fn lyric_state(pos: f32) -> (i32, &'static str) {
+    with(|s| {
+        if s.synced.is_empty() {
+            return (-1, "");
+        }
+        if let Some(i) = s.synced.iter().rposition(|l| l.from <= pos + 0.15) {
+            return (i as i32, "");
+        }
+        let rem = s.synced[0].from - pos;
+        let intro = if rem > 3.0 {
+            "• • •"
+        } else if rem > 2.0 {
+            "3"
+        } else if rem > 1.0 {
+            "2"
+        } else {
+            "1"
+        };
+        (-1, intro)
+    })
+    .unwrap_or((-1, ""))
 }
 
 pub fn api() -> Option<Arc<Api>> {

@@ -109,6 +109,8 @@ export global Now {
     in property <[string]> lyrics;
     // Строка, которая поётся сейчас; -1 — текст без времени.
     in property <int> lyric: -1;
+    in property <string> lyric-intro;
+    in property <bool> has-synced-lyrics;
     in-out property <bool> lyrics-mode;
     in property <[ArtistCard]> artist-cards;
     in property <[Row]> similar;

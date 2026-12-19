@@ -719,7 +719,13 @@ fn sync(ui: &App, player: &Player, wave: &Rc<RefCell<Option<wave_gl::Wave>>>, qu
     if s.duration > 0.0 {
         now.set_duration_text(now::time(s.duration).into());
     }
-    now.set_lyric(now::lyric_at(s.position));
+    let (lyric_idx, lyric_intro) = now::lyric_state(s.position);
+    if now.get_lyric() != lyric_idx {
+        now.set_lyric(lyric_idx);
+    }
+    if now.get_lyric_intro().as_str() != lyric_intro {
+        now.set_lyric_intro(lyric_intro.into());
+    }
     now.set_shuffle(s.shuffle);
     now.set_repeat(match s.repeat {
         Repeat::Off => 0,

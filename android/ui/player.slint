@@ -28,16 +28,19 @@ component PillButton inherits Rectangle {
 }
 
 /// Строки текста песни: поющаяся держится на высоте `anchor`, остальные тусклые.
-component LyricsLines inherits Rectangle {
+component LyricsLines inherits Flickable {
     in property <length> font-size;
     in property <length> anchor;
     in property <length> gap;
     // Спетые строки: в окошке на месте обложки их не видно, на весь экран — тусклые.
     in property <bool> show-past: true;
+    in property <bool> scrollable: false;
     property <length> target;
-    clip: true;
+    interactive: root.scrollable;
+    content-width: self.width;
+    content-height: max(self.height, root.anchor + lines.preferred-height + 48px);
     lines := VerticalLayout {
-        y: root.anchor - root.target;
+        y: root.scrollable ? root.anchor : (root.anchor - root.target);
         animate y {
             duration: 450ms;
             easing: ease-in-out;
@@ -46,6 +49,14 @@ component LyricsLines inherits Rectangle {
         height: self.preferred-height;
         alignment: start;
         spacing: root.gap;
+        if Now.lyric-intro != "": Text {
+            text: Now.lyric-intro;
+            horizontal-alignment: center;
+            font-family: "YS Music Headline";
+            font-weight: 800;
+            font-size: root.font-size * 1.25;
+            color: #fff;
+        }
         for line[i] in Now.lyrics: Text {
             property <bool> active: i == Now.lyric;
             text: line;
@@ -54,17 +65,31 @@ component LyricsLines inherits Rectangle {
             font-family: "YS Music Headline";
             font-weight: 700;
             font-size: root.font-size;
-            color: Now.lyric < 0 || self.active ? #fff : i < Now.lyric && !root.show-past ? #ffffff00 : #ffffff40;
+            color: !Now.has-synced-lyrics ? #fff : self.active ? #fff : (Now.lyric >= 0 && i < Now.lyric && !root.show-past) ? #ffffff00 : #ffffff40;
             animate color { duration: 300ms; }
             init => {
                 if self.active {
                     root.target = self.y;
+                    if root.scrollable {
+                        root.content-y = -self.y;
+                    }
                 }
             }
             changed active => {
                 if self.active {
                     root.target = self.y;
+                    if root.scrollable {
+                        root.content-y = max(-(root.content-height - root.height), -self.y);
+                    }
                 }
+            }
+        }
+    }
+    changed content-height => {
+        if Now.lyric < 0 {
+            root.target = 0px;
+            if root.scrollable {
+                root.content-y = 0px;
             }
         }
     }
@@ -750,24 +775,25 @@ export component Player inherits Rectangle {
     if root.lyrics-full: Rectangle {
         background: Now.bg;
         TouchArea { }
-        if Now.lyric >= 0: LyricsLines {
+        if Now.has-synced-lyrics: LyricsLines {
             x: (root.width - self.width) / 2;
             y: root.lyrics-y;
             width: root.lyrics-width;
             height: max(0px, root.height - self.y - 112px);
-            anchor: root.split ? 36px : 96px;
-            font-size: 36px;
-            gap: 32px;
+            anchor: root.split ? 28px : 72px;
+            font-size: 25px;
+            gap: 20px;
+            scrollable: true;
         }
-        if Now.lyric < 0: Flickable {
+        if !Now.has-synced-lyrics: Flickable {
             x: (root.width - self.width) / 2;
             y: root.lyrics-y;
             width: root.lyrics-width;
             height: max(0px, root.height - self.y - 112px);
             VerticalLayout {
                 alignment: start;
-                spacing: 16px;
-                padding-top: root.split ? 36px : 96px;
+                spacing: 14px;
+                padding-top: root.split ? 28px : 72px;
                 padding-bottom: 32px;
                 for line in Now.lyrics: Text {
                     text: line;
@@ -775,7 +801,7 @@ export component Player inherits Rectangle {
                     horizontal-alignment: center;
                     font-family: "YS Music Headline";
                     font-weight: 700;
-                    font-size: 28px;
+                    font-size: 22px;
                     color: #fff;
                 }
             }
