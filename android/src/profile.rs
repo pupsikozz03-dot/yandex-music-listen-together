@@ -173,6 +173,12 @@ pub fn bind(ui: &App, player: &Player) {
                 }
                 return;
             }
+            "check-update" => {
+                if let Some(ui) = weak.upgrade() {
+                    check_updates_manual(&ui);
+                }
+                return;
+            }
             _ => return,
         };
         if !url.is_empty() {
@@ -249,11 +255,45 @@ fn check_updates(ui: &App) {
                     let p = ui.global::<Prof>();
                     p.set_update(ver.into());
                     p.set_update_notes(notes.into());
+                    p.set_check_status("".into());
                 }
             });
         }
         Ok(None) => {}
         Err(e) => log(format!("обновления: {e}")),
+    });
+}
+
+fn check_updates_manual(ui: &App) {
+    let p = ui.global::<Prof>();
+    if p.get_check_status() == "Проверяем…" {
+        return;
+    }
+    p.set_check_status("Проверяем…".into());
+    let weak = ui.as_weak();
+    std::thread::spawn(move || {
+        let res = update::check(APP);
+        let _ = slint::invoke_from_event_loop(move || {
+            let Some(ui) = weak.upgrade() else { return };
+            let p = ui.global::<Prof>();
+            match res {
+                Ok(Some(r)) => {
+                    let ver = r.version.clone();
+                    let notes = r.notes.clone();
+                    LATEST.with(|l| *l.borrow_mut() = Some(r));
+                    p.set_update(ver.into());
+                    p.set_update_notes(notes.into());
+                    p.set_check_status("".into());
+                }
+                Ok(None) => {
+                    p.set_check_status("У вас установлена последняя версия".into());
+                }
+                Err(e) => {
+                    log(format!("обновления: {e}"));
+                    p.set_check_status(format!("Ошибка проверки: {e}").into());
+                }
+            }
+        });
     });
 }
 

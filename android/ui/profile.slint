@@ -30,6 +30,7 @@ export global Prof {
     in property <string> update-progress;
     in-out property <string> update-notes;
     in-out property <bool> update-notes-open;
+    in-out property <string> check-status;
     callback changed();
     callback less-ai-changed();
     callback eq-changed();
@@ -778,6 +779,25 @@ export component AboutPage inherits Rectangle {
             color: T.fg.with-alpha(0.48);
             font-size: 15px;
             horizontal-alignment: center;
+        }
+        if Prof.update == "": HorizontalLayout {
+            alignment: center;
+            padding-top: 10px;
+            Rectangle {
+                width: chk-lbl.preferred-width + 36px;
+                height: 44px;
+                border-radius: 22px;
+                background: chk-ta.pressed ? T.fg.with-alpha(0.14) : T.card;
+                chk-lbl := Text {
+                    text: Prof.check-status != "" ? Prof.check-status : "Проверить обновление";
+                    color: T.fg;
+                    font-size: 15px;
+                    font-weight: 500;
+                }
+                chk-ta := TouchArea {
+                    clicked => { Prof.link("check-update"); }
+                }
+            }
         }
         if Prof.update != "": HorizontalLayout {
             alignment: center;
