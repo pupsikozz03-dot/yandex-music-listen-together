@@ -222,12 +222,12 @@ export component Player inherits Rectangle {
                 background: #ffffff14;
                 clip: true;
                 LyricsLines {
-                    x: 24px;
-                    width: parent.width - 48px;
-                    anchor: 40px;
+                    x: 20px;
+                    width: parent.width - 40px;
+                    anchor: 24px;
                     show-past: false;
-                    font-size: 32px;
-                    gap: 24px;
+                    font-size: 24px;
+                    gap: 16px;
                 }
                 TouchArea {
                     clicked => { root.lyrics-full = true; }

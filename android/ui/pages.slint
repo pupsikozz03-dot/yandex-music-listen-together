@@ -1837,14 +1837,29 @@ export component PageView inherits Rectangle {
                 }
                 reject
             }
-            TextInput {
-                text <=> Pages.query;
-                color: T.fg;
-                font-size: 17px;
-                vertical-alignment: center;
-                single-line: true;
-                edited => { Pages.search-edited(self.text); }
-                accepted => { Pages.search-submit(self.text); }
+            search-flick := Flickable {
+                width: parent.width;
+                height: parent.height;
+                content-width: max(self.width, search-input.preferred-width + 12px);
+                content-height: self.height;
+                search-input := TextInput {
+                    width: max(search-flick.width, self.preferred-width + 12px);
+                    height: parent.height;
+                    text <=> Pages.query;
+                    color: T.fg;
+                    font-size: 17px;
+                    vertical-alignment: center;
+                    single-line: true;
+                    cursor-position-changed(pos) => {
+                        if pos.x + search-flick.content-x > search-flick.width - 16px {
+                            search-flick.content-x = max(search-flick.width - search-flick.content-width, search-flick.width - 16px - pos.x);
+                        } else if pos.x + search-flick.content-x < 8px {
+                            search-flick.content-x = min(0px, 8px - pos.x);
+                        }
+                    }
+                    edited => { Pages.search-edited(self.text); }
+                    accepted => { Pages.search-submit(self.text); }
+                }
             }
         }
         if Pages.query == "": Text {
