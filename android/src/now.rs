@@ -154,14 +154,10 @@ pub fn track_changed(track: Option<&Track>) {
         now.set_explicit(t.explicit);
         now.set_bg(t.color.map_or(slint::Color::from_rgb_u8(0x1f, 0x1f, 0x1f), |[r, g, b]| slint::Color::from_rgb_u8(r, g, b)));
         now.set_duration_text(time(t.duration_ms as f32 / 1000.0).into());
-        now.set_has_lyrics(t.lyrics);
+        now.set_has_lyrics(true);
         now.set_has_synced_lyrics(false);
         now.set_lyric_intro("".into());
-        if t.lyrics {
-            now.set_lyrics(ModelRc::new(VecModel::from(vec![slint::SharedString::from("Загружаем текст…")])));
-        } else {
-            now.set_lyrics(ModelRc::default());
-        }
+        now.set_lyrics(ModelRc::new(VecModel::from(vec![slint::SharedString::from("Загружаем текст…")])));
         now.set_lyric(-1);
         now.set_artist_cards(ModelRc::default());
         now.set_similar(ModelRc::default());
@@ -186,7 +182,7 @@ pub fn track_changed(track: Option<&Track>) {
         image(s, first.and_then(|a| a.cover.as_ref()), px(52.0), Pic::Avatar);
         image(s, first.and_then(|a| a.cutout.as_ref()), px(355.0), Pic::Cutout);
 
-        if t.lyrics {
+        {
             let (api, id, track_clone) = (s.api.clone(), t.id.clone(), t.clone());
             std::thread::spawn(move || {
                 let res = api.lyrics_for_track(&track_clone);
@@ -198,7 +194,7 @@ pub fn track_changed(track: Option<&Track>) {
                     };
                     s.synced = l.synced;
                     let now = ui.global::<Now>();
-                    now.set_has_lyrics(!lines.is_empty());
+                    now.set_has_lyrics(true);
                     now.set_has_synced_lyrics(!s.synced.is_empty());
                     now.set_lyrics(ModelRc::new(VecModel::from(lines)));
                 });
